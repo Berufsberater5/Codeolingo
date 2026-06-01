@@ -12,6 +12,7 @@ function App() {
             <Header />
             <Card picture={pictureAura} name="Dennis" text="Das ist ein Beispiel"/>
             <Card picture={picture2} name="Hund" text="Das ist ein Hund"/>
+            <Card />
             <Button />
             <Footer />
         < />
