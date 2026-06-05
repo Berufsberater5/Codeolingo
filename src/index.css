@@ -1,0 +1,52 @@
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+}
+.startpage-container{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+}
+.startpage-headline{
+    font-size: 4rem;
+    font-weight: bold;
+    margin-bottom: 20px;
+}
+.startpage-ai{
+    color: hsl(227 88% 65%);
+}
+.startpage-dropdownContainer{
+    font-size: 1.5rem;
+    margin-bottom: 50px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.startpage-dropdownLabel{
+    font-weight: 600;
+}
+.startpage-dropdown{
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    border: none;
+    color: hsl(227 88% 65%);
+    font-weight: bold;
+    font-size: 1.5rem;
+    cursor: pointer;
+}
+.startpage-button{
+    width: 200px;
+    height: 60px;
+    border-radius: 25px;
+    border: none;
+    font-size: 1.5rem;
+    color: #ffffff;
+    background-color: hsl(227 88% 65%);
+}
+.startpage-button:hover{
+    background-color: hsl(227 88% 55%);
+    cursor: pointer;
+}
