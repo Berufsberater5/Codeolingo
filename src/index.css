@@ -22,20 +22,72 @@ body {
     margin-bottom: 50px;
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
 }
 .startpage-dropdownLabel{
     font-weight: 600;
 }
 .startpage-dropdown{
+    position: relative;
+    min-width: 190px;
+}
+
+.startpage-dropdownTrigger{
     width: 100%;
-    max-width: 100%;
-    box-sizing: border-box;
+    padding: 10px;
     border: none;
+    background-color: #ffffff;
     color: hsl(227 88% 65%);
     font-weight: bold;
-    font-size: 1.5rem;
+    font-size: 1.3rem;
+    text-align: center;
     cursor: pointer;
+    position: relative;
+}
+
+.startpage-dropdownTrigger::after{
+    content: "";
+    position: absolute;
+    right: 1px;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid hsl(227 88% 65%);
+    border-bottom: 2px solid hsl(227 88% 65%);
+    transform: translateY(-60%) rotate(45deg);
+}
+
+.startpage-dropdownTrigger.is-open::after{
+    transform: translateY(-40%) rotate(-135deg);
+}
+
+.startpage-dropdownMenu{
+    list-style: none;
+    margin: auto;
+    padding: 0;
+    border-radius: 12px;
+    background-color: #ffffff;
+    position: absolute;
+    width: 100%;
+    box-sizing: border-box;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.08);
+}
+
+.startpage-dropdownItem{
+    width: 100%;
+    border: none;
+    background: transparent;
+    text-align: center;
+    padding: 10px;
+    border-radius: 12px;
+    color: hsl(227 88% 65%);
+    font-size: 1.1rem;
+    cursor: pointer;
+}
+
+.startpage-dropdownItem:hover {
+    background-color: hsl(0 0% 98%);
+    color: hsl(227 88% 55%);
 }
 .startpage-button{
     width: 200px;
