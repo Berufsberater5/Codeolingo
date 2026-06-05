@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+
+import style from './Start.module.css';
 
 const languages = ["JavaScript", "Python", "Java", "C#"];
 
-function Startpage() {
+function Start() {
     const [isOpen, setIsOpen] = useState(false);
     const [selectedLanguage, setSelectedLanguage] = useState(languages[0]);
     const dropdownRef = useRef(null);
+
+    const navigate = useNavigate();
 
     useEffect(() => {
         function handleOutsideClick(event) {
@@ -41,14 +46,14 @@ function Startpage() {
     }
 
     return (
-        <div className="startpage-container">
-            <div className="startpage-headline">Codeolingo <span className="startpage-ai">AI</span></div>
-            <div className="startpage-dropdownContainer">
-                <span className="startpage-dropdownLabel">Programmiersprache:</span>
-                <div className="startpage-dropdown" ref={dropdownRef}>
+        <div className={style.startpageContainer}>
+            <div className={style.startpageHeadline}>Codeolingo <span className={style.startpageAi}>AI</span></div>
+            <div className={style.startpageDropdownContainer}>
+                <span className={style.startpageDropdownLabel}>Programmiersprache:</span>
+                <div className={style.startpageDropdown} ref={dropdownRef}>
                     <button
                         type="button"
-                        className={`startpage-dropdownTrigger ${isOpen ? "is-open" : ""}`}
+                        className={`${style.startpageDropdownTrigger} ${isOpen ? style.isOpen : ''}`}
                         onClick={toggleDropdown}
                         onKeyDown={handleTriggerKeyDown}
                     >
@@ -56,12 +61,12 @@ function Startpage() {
                     </button>
 
                     {isOpen && (
-                        <ul className="startpage-dropdownMenu" role="listbox">
+                        <ul className={style.startpageDropdownMenu} role="listbox">
                             {languages.map((language) => (
                                 <li key={language}>
                                     <button
                                         type="button"
-                                        className="startpage-dropdownItem"
+                                        className={style.startpageDropdownItem}
                                         onClick={() => selectLanguage(language)}
                                     >
                                         {language}
@@ -72,8 +77,13 @@ function Startpage() {
                     )}
                 </div>
             </div>
-            <button className="startpage-button">Start</button>
+            <button
+                className={style.startpageButton}
+                onClick={() => navigate('/home', { state: { language: selectedLanguage } })}
+            >
+                Start
+            </button>
         </div>
     );
 }
-export default Startpage;
+export default Start;

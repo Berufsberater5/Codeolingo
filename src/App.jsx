@@ -1,11 +1,12 @@
 import './App.css'
-import Startpage from "./Startpage.jsx";
+import Start from "./pages/Start.jsx";
+
 
 function App() {
 
   return (
     <>
-      <Startpage />
+
     </>
   );
 }
