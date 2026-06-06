@@ -23,7 +23,6 @@ function Home() {
     }
 
     return (
-
         <div className={style.homeContainer}>
             <header className={style.homeHeader}>
                 <Link to={'/'} className={style.homepageHeaderLogo}>Codeolingo <span className={style.HomepageAiLogo}> AI</span></Link>
