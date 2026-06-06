@@ -1,4 +1,5 @@
 import Editor from "../components/CodeEditor.jsx";
+import style from './Task.module.css'
 
 function Task() {
 
@@ -11,20 +12,22 @@ function Task() {
     ];
 
     return (
-        <div>
-            <header>
-                <div>Hier ist eine Fortschrittsanzeige</div>
-                <div>X</div>
+        <div className={style.taskContainer}>
+            <header className={style.taskHeader}>
+                <div className={style.taskProgress}>Hier ist eine Fortschrittsanzeige</div>
+                <div className={style.taskProgressIndicator}>X</div>
             </header>
-            <div>
-                <div>
+            <div className={style.taskBody}>
+                <div className={style.taskTaskText}>
                     {tasks[0]}
                 </div>
-                <div>
-                    CODE-EDITOR
-                    <Editor />
+                <div className={style.taskEditorSection}>
+                    <label className={style.taskEditorLabel}>CODE-EDITOR</label>
+                    <div className={style.taskEditorWrapper}>
+                        <Editor />
+                    </div>
                 </div>
-                <button>CHECK</button>
+                <button className={style.taskCheckButton}>CHECK</button>
             </div>
 
         </div>

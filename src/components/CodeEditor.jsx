@@ -4,13 +4,14 @@ import { javascript } from "@codemirror/lang-javascript";
 import { oneDark } from '@codemirror/theme-one-dark';
 
 function Editor() {
-    const [code, setCode] = useState("let x = 15;");
+    const [code, setCode] = useState("");
 
     return (
         <CodeMirror
             value={code}
-            height="300px"
+            height={"300px"}
             extensions={[javascript()]}
+            placeholder={"Hier kannst du deinen Code eingeben..."}
             onChange={(value) => setCode(value)}
             theme ={oneDark}
         />

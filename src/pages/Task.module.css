@@ -1,0 +1,44 @@
+/* Task.module.css
+   Selectors for Task page. Styles intentionally empty as requested.
+*/
+
+.taskContainer {
+    /* page wrapper */
+}
+
+.taskHeader {
+    /* header container (progress + indicator) */
+}
+
+.taskProgress {
+    /* progress text / bar container */
+}
+
+.taskProgressIndicator {
+    /* small indicator, e.g. steps or avatar */
+}
+
+.taskBody {
+    /* main content area */
+}
+
+.taskTaskText {
+    /* task description text */
+}
+
+.taskEditorSection {
+    /* editor label + wrapper */
+}
+
+.taskEditorLabel {
+    /* label above the editor */
+}
+
+.taskEditorWrapper {
+    /* wrapper around the code editor component */
+}
+
+.taskCheckButton {
+    /* primary action button */
+}
+
