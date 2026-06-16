@@ -1,16 +1,70 @@
-# React + Vite
+# Codeolingo
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Eine kleine Lern-App (React + Vite), die mit Hilfe der OpenAI-API
+Programmieraufgaben generiert und den eingereichten Code bewertet.
 
-Currently, two official plugins are available:
+## Architektur
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Frontend** (`src/`): React-App, gebaut mit Vite.
+- **Backend** (`backend/`): kleines Express-Backend, das die KI-Aufrufe
+  übernimmt. Dadurch liegt der OpenAI-API-Key nur auf dem Server und ist
+  **nicht** mehr im ausgelieferten Frontend sichtbar.
 
-## React Compiler
+Das Frontend spricht nur mit dem Backend (`/api/...`); im Dev-Modus leitet
+der Vite-Proxy diese Anfragen automatisch an das Backend weiter.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Einrichtung
 
-## Expanding the ESLint configuration
+1. Abhängigkeiten installieren:
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+   ```bash
+   npm install
+   ```
+
+2. API-Key setzen: Lege im Projekt-Hauptordner eine Datei `.env` an und
+   trage deinen OpenAI-Key ein:
+
+   ```bash
+   OPENAI_API_KEY=sk-dein-key-hier
+   # optional:
+   OPENAI_MODEL=gpt-5-nano
+   PORT=3001
+   ```
+
+   Die `.env` wird nicht ins Git eingecheckt.
+
+## Starten
+
+Frontend **und** Backend zusammen mit einem Befehl (empfohlen):
+
+```bash
+npm run dev
+```
+
+Die App ist dann im Browser unter **http://localhost:3000** erreichbar.
+
+Oder beide einzeln in zwei Terminals:
+
+```bash
+npm run server   # Backend  -> http://localhost:3001
+npm run client   # Frontend -> http://localhost:3000
+```
+
+## Produktiv-Build
+
+Im Produktivbetrieb gibt es keinen Vite-Server. Stattdessen wird das
+Frontend gebaut und vom Backend mit ausgeliefert:
+
+```bash
+npm run build    # erzeugt das Frontend in dist/
+npm run server   # Backend liefert dist/ + API aus
+```
+
+Die komplette App ist dann unter **http://localhost:3001** erreichbar
+(API und Frontend über denselben Port, inkl. SPA-Routing).
+
+## Endpunkte des Backends
+
+- `POST /api/generate-task` – erzeugt eine neue Aufgabe
+- `POST /api/evaluate-code` – bewertet den Code des Nutzers
+- `GET  /api/health` – einfacher Status-Check

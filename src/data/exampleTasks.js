@@ -22,7 +22,8 @@
 //   Level 4  ->  Schwierigkeit 7 - 8
 //   Level 5  ->  Schwierigkeit 9 - 10
 //
-// (Diese Zuordnung ist in src/api/openai.js als LEVEL_DIFFICULTY definiert.)
+// (Diese Zuordnung ist weiter unten als LEVEL_DIFFICULTY definiert und
+//  wird vom Backend genutzt.)
 //
 // TIPP: Du musst nicht für jedes Thema alle Schwierigkeitsgrade ausfüllen.
 // Je mehr gute Beispiele du angibst, desto besser werden die generierten
@@ -111,4 +112,19 @@ export function getExamplesForTopic(topic) {
     return exampleTasks
         .filter((t) => t.topic.toLowerCase() === String(topic).toLowerCase())
         .sort((a, b) => a.difficulty - b.difficulty);
+}
+
+// Zuordnung: Level (1-5) -> Bereich der Schwierigkeitsgrade (1-10).
+// Einzige Quelle für diese Zuordnung; das Backend importiert sie von hier.
+export const LEVEL_DIFFICULTY = {
+    1: [1, 2],
+    2: [3, 4],
+    3: [5, 6],
+    4: [7, 8],
+    5: [9, 10],
+};
+
+// Gibt den Schwierigkeitsbereich [min, max] für ein Level zurück.
+export function difficultyForLevel(level) {
+    return LEVEL_DIFFICULTY[level] ?? [1, 2];
 }
