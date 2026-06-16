@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 import cors from "cors";
 import OpenAI from "openai";
-import { getExamplesForTopic, difficultyForLevel } from "../src/data/exampleTasks.js";
+import { getExamplesForTopic, difficultyForLevel, BASE_TOPICS } from "../src/data/exampleTasks.js";
 
 const PORT = process.env.PORT || 3001;
 const OPENAI_MODEL = process.env.OPENAI_MODEL || "gpt-5-nano";
@@ -62,6 +62,7 @@ async function generateTask({ topic, level, language = "JavaScript" }) {
         `Anforderungen:\n` +
         `- Die Aufgabe soll zum Thema und zur Schwierigkeit passen.\n` +
         `- Sie soll mit wenigen Zeilen Code lösbar sein.\n` +
+        `- Bitte verrate die Lösung nicht in der Aufgabenstellung\n` +
         `- Formuliere sie eindeutig, sodass klar ist, was zu tun ist.`;
 
     const response = await client.chat.completions.create({
@@ -142,6 +143,68 @@ async function evaluateCode({ task, code, language = "JavaScript" }) {
     return JSON.parse(response.choices[0].message.content);
 }
 
+//  3. Programmiersprache prüfen + besondere Themen ermitteln
+// BASE_TOPICS = die universellen Grundlagen-Themen (kommen aus exampleTasks.js).
+// Diese soll die KI NICHT als "besondere Themen" doppelt vorschlagen.
+async function checkLanguage({ language }) {
+    const system =
+        "Du bist ein Experte für Programmiersprachen. Du antwortest knapp und korrekt auf Deutsch.";
+
+    const userPrompt =
+        `Prüfe die folgende Eingabe: "${language}"\n\n` +
+        `1. Ist das eine echte, existierende Programmiersprache? ` +
+        `(Tippfehler bekannter Sprachen zählen als gültig.)\n` +
+        `2. Falls ja: Gib den korrekten, üblichen Namen der Sprache an.\n` +
+        `3. Falls ja: Nenne GENAU die 2 wichtigsten, für genau diese Sprache ` +
+        `charakteristischen Themen/Konzepte (z. B. bei Rust "Ownership", bei ` +
+        `Python "List Comprehensions"). Als kurze Stichworte.\n` +
+        `   - Nenne NICHT die allgemeinen Grundlagen ${BASE_TOPICS.join(", ")}.\n` +
+        `   - Gibt es keine besonderen Themen, gib eine leere Liste zurück.\n` +
+        `Falls es KEINE Programmiersprache ist: isLanguage = false und leere Liste.`;
+
+    const response = await client.chat.completions.create({
+        model: OPENAI_MODEL,
+        messages: [
+            { role: "system", content: system },
+            { role: "user", content: userPrompt },
+        ],
+        response_format: {
+            type: "json_schema",
+            json_schema: {
+                name: "language_check",
+                strict: true,
+                schema: {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                        isLanguage: {
+                            type: "boolean",
+                            description: "true, wenn es eine echte Programmiersprache ist.",
+                        },
+                        canonicalName: {
+                            type: "string",
+                            description: "Korrekter Name der Sprache (leer, wenn keine Sprache).",
+                        },
+                        specialTopics: {
+                            type: "array",
+                            description: "Besondere Themen dieser Sprache (kann leer sein).",
+                            items: { type: "string" },
+                        },
+                    },
+                    required: ["isLanguage", "canonicalName", "specialTopics"],
+                },
+            },
+        },
+    });
+
+    const result = JSON.parse(response.choices[0].message.content);
+    // Sicherheitshalber hart auf maximal 2 besondere Themen begrenzen.
+    if (Array.isArray(result.specialTopics)) {
+        result.specialTopics = result.specialTopics.slice(0, 2);
+    }
+    return result;
+}
+
 // -------------------------------------------------------------
 //  Express-Server
 // -------------------------------------------------------------
@@ -172,6 +235,20 @@ app.post("/api/evaluate-code", async (req, res) => {
     } catch (err) {
         console.error("evaluate-code fehlgeschlagen:", err);
         res.status(500).json({ error: "Bewertung fehlgeschlagen." });
+    }
+});
+
+app.post("/api/check-language", async (req, res) => {
+    try {
+        const { language } = req.body ?? {};
+        if (typeof language !== "string" || !language.trim()) {
+            return res.status(400).json({ error: "Kein Sprachname angegeben." });
+        }
+        const result = await checkLanguage({ language: language.trim() });
+        res.json(result);
+    } catch (err) {
+        console.error("check-language fehlgeschlagen:", err);
+        res.status(500).json({ error: "Sprache konnte nicht geprüft werden." });
     }
 });
 

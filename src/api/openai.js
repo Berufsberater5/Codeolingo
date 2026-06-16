@@ -44,3 +44,9 @@ export async function generateTask({ topic, level, language = "JavaScript" }) {
 export async function evaluateCode({ task, code, language = "JavaScript" }) {
     return postJson("/api/evaluate-code", { task, code, language });
 }
+
+//  3. Programmiersprache prüfen + besondere Themen ermitteln
+// Liefert { isLanguage, canonicalName, specialTopics }.
+export async function checkLanguage(language) {
+    return postJson("/api/check-language", { language });
+}

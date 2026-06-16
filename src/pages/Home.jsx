@@ -7,13 +7,19 @@ import  style from './Home.module.css';
 import {useState} from "react";
 import { isLevelUnlocked } from "../utils/progress.js";
 import { getLanguage } from "../utils/settings.js";
+import { BASE_TOPICS } from "../data/exampleTasks.js";
 
 const levels = [1, 2, 3, 4, 5];
-const topics = ["Variablen", "Schleifen", "Funktionen", "Objekte", "Arrays"];
+const topics = BASE_TOPICS;
 
 function Home() {
     const location = useLocation();
     const language = location.state?.language ?? getLanguage();
+
+    // Besondere Themen der gewählten Sprache (von der Startseite mitgegeben).
+    // Sind keine vorhanden, bleibt die Liste bei den Standard-Themen.
+    const extraTopics = location.state?.extraTopics ?? [];
+    const allTopics = [...topics, ...extraTopics.filter((t) => !topics.includes(t))];
 
     const navigate = useNavigate();
     // Standardmäßig ist das erste Thema "Variablen" ausgewählt.
@@ -26,7 +32,7 @@ function Home() {
                 <Link to={'/'} className={style.homepageHeaderLogo}>Codeolingo <span className={style.HomepageAiLogo}> AI</span></Link>
                 <TopicDropdown
                     label="Thema:"
-                    options={topics}
+                    options={allTopics}
                     value={currentTopic}
                     placeholder="Thema wählen"
                     onChange={setCurrentTopic}
