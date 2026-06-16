@@ -1,0 +1,55 @@
+.list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.item {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+        "meta arrow"
+        "task arrow";
+    align-items: center;
+    gap: 4px 12px;
+    text-align: left;
+    padding: 16px 18px;
+    border: 1px solid hsl(220 20% 90%);
+    border-radius: 14px;
+    background: #ffffff;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.05);
+    transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.item:hover {
+    border-color: hsl(227 88% 65%);
+    transform: translateY(-1px);
+    box-shadow: 0 10px 22px rgba(66, 103, 255, 0.14);
+}
+
+.itemMeta {
+    grid-area: meta;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: hsl(227 88% 58%);
+}
+
+.itemTask {
+    grid-area: task;
+    font-size: 1rem;
+    font-weight: 600;
+    color: hsl(220 18% 20%);
+    line-height: 1.4;
+}
+
+.itemArrow {
+    grid-area: arrow;
+    font-size: 1.6rem;
+    color: hsl(220 14% 60%);
+}

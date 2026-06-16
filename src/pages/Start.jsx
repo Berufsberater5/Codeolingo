@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { setLanguage } from "../utils/settings.js";
 import style from './Start.module.css';
 
 const languages = ["JavaScript", "Python", "Java", "C#"];
@@ -79,7 +80,10 @@ function Start() {
             </div>
             <button
                 className={style.startpageButton}
-                onClick={() => navigate('/home', { state: { language: selectedLanguage } })}
+                onClick={() => {
+                    setLanguage(selectedLanguage);
+                    navigate('/home', { state: { language: selectedLanguage } });
+                }}
             >
                 Start
             </button>

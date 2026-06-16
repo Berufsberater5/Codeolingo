@@ -1,41 +1,36 @@
-import {Link, useLocation} from "react-router-dom";
+import {Link, useLocation, useNavigate} from "react-router-dom";
 
 import LevelButton from "../components/LevelButton.jsx";
+import TopicDropdown from "../components/TopicDropdown.jsx";
+import TabBar from "../components/TabBar.jsx";
 import  style from './Home.module.css';
 import {useState} from "react";
+import { isLevelUnlocked } from "../utils/progress.js";
+import { getLanguage } from "../utils/settings.js";
 
 const levels = [1, 2, 3, 4, 5];
+const topics = ["Variablen", "Schleifen", "Funktionen", "Objekte", "Arrays"];
 
 function Home() {
-    const topics = ["","Variablen", "Schleifen", "Funktionen", "Objekte", "Arrays"];
     const location = useLocation();
-    const language = location.state?.language ?? "JavaScript";
+    const language = location.state?.language ?? getLanguage();
 
-    const [currentTopic, setCurrentTopic] = useState("noch nicht ausgewählt");
-
-    function updateCurrentTopic (event){
-        const c = event.target.value;
-        if (c === topics[0]) {
-            setCurrentTopic("noch nicht ausgewählt");
-        } else {
-            setCurrentTopic(c)
-        }
-    }
+    const navigate = useNavigate();
+    // Standardmäßig ist das erste Thema "Variablen" ausgewählt.
+    const [currentTopic, setCurrentTopic] = useState(topics[0]);
+    const effectiveTopic = currentTopic;
 
     return (
         <div className={style.homeContainer}>
             <header className={style.homeHeader}>
                 <Link to={'/'} className={style.homepageHeaderLogo}>Codeolingo <span className={style.HomepageAiLogo}> AI</span></Link>
-                <div className={style.homeTopicContainer}>
-                    <label htmlFor="homeTopicSelect" className={style.homeTopicLabel}>Thema:</label>
-                    <select className={style.homeTopicSelect} onChange={updateCurrentTopic}>
-                        {topics.map((topic) => (
-                            <option value={topic} key={topic}>
-                                {topic}
-                            </option>
-                        ))}
-                    </select>
-                </div>
+                <TopicDropdown
+                    label="Thema:"
+                    options={topics}
+                    value={currentTopic}
+                    placeholder="Thema wählen"
+                    onChange={setCurrentTopic}
+                />
             </header>
             <p className={style.homeDescription}>
                Lerne Programmieren mit der Programmiersprache {language}.
@@ -43,16 +38,20 @@ function Home() {
             </p>
 
             <div className={style.homeLevels}>
-                {levels.map((level) => (
-                    <LevelButton key={level} id={level} language={language} className={style.levelButton} />
-                ))}
+                {levels.map((level) => {
+                    const unlocked = isLevelUnlocked(effectiveTopic, level);
+                    return (
+                        <LevelButton
+                            key={level}
+                            id={level}
+                            disabled={!unlocked}
+                            className={`${style.levelButton} ${!unlocked ? style.levelButtonLocked : ''}`}
+                            onClick={() => navigate('/task', { state: { level, language, topic: effectiveTopic } })}
+                        />
+                    );
+                })}
             </div>
-            <div className={style.homeTabber}>
-                <button className={style.homeTabberButton}>Home</button>
-                <button className={style.homeTabberButton}>Lernen</button>
-                <button className={style.homeTabberButton}>Üben</button>
-                <button className={style.homeTabberButton}>Einstellungen</button>
-            </div>
+            <TabBar />
         </div>
     );
 }
