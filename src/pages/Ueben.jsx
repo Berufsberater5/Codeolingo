@@ -1,18 +1,27 @@
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import TabBar from "../components/TabBar.jsx";
-import { getPracticeTasks } from "../utils/practice.js";
+import { getPracticeTasks, removePracticeTask } from "../utils/practice.js";
 import style from "../styles/page.module.css";
 import ownStyle from "./Ueben.module.css";
 
 function Ueben() {
     const navigate = useNavigate();
-    const tasks = getPracticeTasks();
+    // Liste im State halten, damit sie sich nach dem Löschen aktualisiert.
+    const [tasks, setTasks] = useState(() => getPracticeTasks());
 
     function openTask(practiceTask) {
         // Öffnet die Task-Seite mit genau dieser Aufgabe. Der Check läuft
         // dort wie gewohnt über die KI.
         navigate('/task', { state: { practiceTask } });
+    }
+
+    // Löscht eine Übungsaufgabe (nach kurzer Rückfrage) und aktualisiert die Liste.
+    function deleteTask(id) {
+        if (!window.confirm("Diese Übungsaufgabe wirklich löschen?")) return;
+        removePracticeTask(id);
+        setTasks(getPracticeTasks());
     }
 
     return (
@@ -38,7 +47,7 @@ function Ueben() {
                 ) : (
                     <ul className={ownStyle.list}>
                         {tasks.map((t) => (
-                            <li key={t.id}>
+                            <li key={t.id} className={ownStyle.row}>
                                 <button
                                     className={ownStyle.item}
                                     onClick={() => openTask(t)}
@@ -48,6 +57,14 @@ function Ueben() {
                                     </span>
                                     <span className={ownStyle.itemTask}>{t.task}</span>
                                     <span className={ownStyle.itemArrow} aria-hidden="true">›</span>
+                                </button>
+                                <button
+                                    className={ownStyle.deleteButton}
+                                    onClick={() => deleteTask(t.id)}
+                                    aria-label="Aufgabe löschen"
+                                    title="Aufgabe löschen"
+                                >
+                                    🗑
                                 </button>
                             </li>
                         ))}

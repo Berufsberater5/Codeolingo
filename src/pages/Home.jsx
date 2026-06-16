@@ -6,7 +6,7 @@ import TabBar from "../components/TabBar.jsx";
 import  style from './Home.module.css';
 import {useState} from "react";
 import { isLevelUnlocked } from "../utils/progress.js";
-import { getLanguage } from "../utils/settings.js";
+import { getLanguage, getExtraTopics } from "../utils/settings.js";
 import { BASE_TOPICS } from "../data/exampleTasks.js";
 
 const levels = [1, 2, 3, 4, 5];
@@ -16,9 +16,10 @@ function Home() {
     const location = useLocation();
     const language = location.state?.language ?? getLanguage();
 
-    // Besondere Themen der gewählten Sprache (von der Startseite mitgegeben).
-    // Sind keine vorhanden, bleibt die Liste bei den Standard-Themen.
-    const extraTopics = location.state?.extraTopics ?? [];
+    // Besondere Themen der gewählten Sprache. Kommen normalerweise per
+    // Navigations-State von der Startseite; beim Wechsel über die Tab-Leiste
+    // (kein State) werden sie aus dem localStorage geladen.
+    const extraTopics = location.state?.extraTopics ?? getExtraTopics();
     const allTopics = [...topics, ...extraTopics.filter((t) => !topics.includes(t))];
 
     const navigate = useNavigate();

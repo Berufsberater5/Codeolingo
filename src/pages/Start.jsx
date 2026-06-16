@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { setLanguage } from "../utils/settings.js";
+import { setLanguage, setExtraTopics as persistExtraTopics } from "../utils/settings.js";
 import { checkLanguage } from "../api/openai.js";
 import style from './Start.module.css';
 
@@ -120,6 +120,9 @@ function Start() {
             }
         }
 
+        // Themen dauerhaft speichern, damit sie auch beim Wechsel über die
+        // Tab-Leiste (ohne Navigations-State) im Home-Dropdown bleiben.
+        persistExtraTopics(topics);
         navigate('/home', { state: { language: selectedLanguage, extraTopics: topics } });
     }
 

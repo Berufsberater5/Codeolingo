@@ -7,8 +7,15 @@
     gap: 12px;
 }
 
+.row {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+}
+
 .item {
-    width: 100%;
+    flex: 1;
+    min-width: 0;
     display: grid;
     grid-template-columns: 1fr auto;
     grid-template-areas:
@@ -52,4 +59,23 @@
     grid-area: arrow;
     font-size: 1.6rem;
     color: hsl(220 14% 60%);
+}
+
+.deleteButton {
+    flex: 0 0 auto;
+    width: 52px;
+    border: 1px solid hsl(220 20% 90%);
+    border-radius: 14px;
+    background: #ffffff;
+    font-size: 1.2rem;
+    cursor: pointer;
+    color: hsl(0 60% 50%);
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.05);
+    transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+}
+
+.deleteButton:hover {
+    border-color: hsl(0 70% 60%);
+    background-color: hsl(0 80% 97%);
+    transform: translateY(-1px);
 }
