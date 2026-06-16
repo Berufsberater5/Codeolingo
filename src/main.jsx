@@ -6,6 +6,10 @@ import './global.css'
 import Start from "./pages/Start.jsx";
 import Home from "./pages/Home.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
+import Task from "./pages/Task.jsx";
+import Lernen from "./pages/Lernen.jsx";
+import Ueben from "./pages/Ueben.jsx";
+import Einstellungen from "./pages/Einstellungen.jsx";
 
 const router = createBrowserRouter([
     {
@@ -15,6 +19,22 @@ const router = createBrowserRouter([
     {
         path: '/home',
         element: <Home />
+    },
+    {
+        path: '/task',
+        element: <Task/>
+    },
+    {
+        path: '/lernen',
+        element: <Lernen />
+    },
+    {
+        path: '/ueben',
+        element: <Ueben />
+    },
+    {
+        path: '/einstellungen',
+        element: <Einstellungen />
     },
     {
         path: '*',

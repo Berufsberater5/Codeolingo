@@ -94,6 +94,64 @@
     color: hsl(227 88% 30%);
 }
 
+.startpageDropdownDivider {
+    height: 1px;
+    margin: 4px 8px;
+    background-color: hsl(227 18% 90%);
+}
+
+.startpageCustomRow {
+    display: flex;
+    gap: 6px;
+    padding: 4px;
+}
+
+.startpageCustomInput {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 1px solid hsl(227 30% 85%);
+    border-radius: 12px;
+    font-size: 0.95rem;
+    color: hsl(227 18% 28%);
+    outline: none;
+}
+
+.startpageCustomInput:focus {
+    border-color: hsl(227 88% 65%);
+}
+
+.startpageCustomButton {
+    border: none;
+    border-radius: 12px;
+    padding: 8px 14px;
+    font-weight: 700;
+    color: #ffffff;
+    background-color: hsl(227 88% 65%);
+    cursor: pointer;
+}
+
+.startpageCustomButton:hover:not(:disabled) {
+    background-color: hsl(227 88% 55%);
+}
+
+.startpageCustomButton:disabled {
+    background-color: hsl(227 30% 80%);
+    cursor: not-allowed;
+}
+
+.startpageCustomHint {
+    padding: 2px 8px 6px;
+    font-size: 0.85rem;
+    color: hsl(227 18% 45%);
+}
+
+.startpageCustomError {
+    padding: 2px 8px 6px;
+    font-size: 0.85rem;
+    color: hsl(0 70% 50%);
+}
+
 .startpageButton {
     width: 220px;
     height: 60px;

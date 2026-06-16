@@ -1,0 +1,52 @@
+// =============================================================
+//  KI-Anbindung (über das Backend)
+// =============================================================
+// Hier werden zwei Dinge erledigt:
+//   1. generateTask()  -> lässt die KI eine passende Aufgabe erzeugen
+//   2. evaluateCode()  -> lässt die KI den Code des Nutzers bewerten
+//
+// Die eigentlichen KI-Aufrufe laufen NICHT mehr im Browser, sondern
+// im kleinen Backend (siehe backend/index.js). Dadurch bleibt der
+// OpenAI-API-Key auf dem Server und ist nicht im Frontend sichtbar.
+
+// Basis-Adresse des Backends. Im Dev-Modus leitet der Vite-Proxy
+// "/api" an das Backend weiter (siehe vite.config.js). In Produktion
+// kann eine andere Adresse über VITE_API_BASE gesetzt werden.
+const API_BASE = import.meta.env.VITE_API_BASE || "";
+
+async function postJson(path, body) {
+    const response = await fetch(`${API_BASE}${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+    });
+
+    if (!response.ok) {
+        let message = `Anfrage fehlgeschlagen (${response.status}).`;
+        try {
+            const data = await response.json();
+            if (data?.error) message = data.error;
+        } catch {
+            // Antwort war kein JSON -> Standardmeldung verwenden.
+        }
+        throw new Error(message);
+    }
+
+    return response.json();
+}
+
+//  1. Aufgabe generieren
+export async function generateTask({ topic, level, language = "JavaScript" }) {
+    return postJson("/api/generate-task", { topic, level, language });
+}
+
+//  2. Code des Nutzers bewerten
+export async function evaluateCode({ task, code, language = "JavaScript" }) {
+    return postJson("/api/evaluate-code", { task, code, language });
+}
+
+//  3. Programmiersprache prüfen + besondere Themen ermitteln
+// Liefert { isLanguage, canonicalName, specialTopics }.
+export async function checkLanguage(language) {
+    return postJson("/api/check-language", { language });
+}
