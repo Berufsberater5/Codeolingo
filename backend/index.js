@@ -10,10 +10,16 @@
 //   POST /api/evaluate-code   -> bewertet den Code des Nutzers
 //   GET  /api/health          -> einfacher Status-Check
 
-import "dotenv/config";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import dotenv from "dotenv";
 import express from "express";
+
+// .env immer aus dem Projekt-Root laden – egal aus welchem Verzeichnis
+// der Server gestartet wird (backend/index.js liegt eine Ebene tiefer).
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.resolve(__dirname, "..", ".env") });
+
 import cors from "cors";
 import OpenAI from "openai";
 import { getExamplesForTopic, difficultyForLevel, BASE_TOPICS } from "../src/data/exampleTasks.js";
@@ -260,7 +266,6 @@ app.post("/api/check-language", async (req, res) => {
 // Vite-Server: Nach "npm run build" liegt das fertige Frontend in
 // "dist/" und wird von diesem Backend mit ausgeliefert. Dann genügt
 // "npm run server" und die ganze App ist unter diesem Port erreichbar.
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const distPath = path.join(__dirname, "..", "dist");
 
 app.use(express.static(distPath));
