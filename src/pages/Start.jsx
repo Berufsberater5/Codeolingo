@@ -32,6 +32,7 @@ function Start() {
         document.addEventListener("mousedown", handleOutsideClick);
         return () => {
             document.removeEventListener("mousedown", handleOutsideClick);
+            //test
         };
     }, []);
 
