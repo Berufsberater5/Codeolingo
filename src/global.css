@@ -87,6 +87,21 @@
         background: var(--bg-gradient);
     }
 
+    /* Klickbare Elemente bekommen global den Zeigefinger-Cursor
+       (native <button> zeigen sonst nur den normalen Pfeil). */
+    button,
+    [role="button"],
+    [role="switch"],
+    label[for],
+    summary {
+        cursor: pointer;
+    }
+
+    button:disabled,
+    [aria-disabled="true"] {
+        cursor: not-allowed;
+    }
+
     button {
         transition: background-color 0.2s ease, color 0.2s ease,
             transform 0.2s ease, box-shadow 0.2s ease;

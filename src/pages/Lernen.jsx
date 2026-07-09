@@ -19,7 +19,7 @@ function Lernen() {
     return (
         <div ref={scope} className="flex min-h-screen flex-col items-center gap-6 px-4 pb-[130px]">
             <header
-                className="mt-6 flex w-full max-w-[1000px] flex-wrap items-center justify-between gap-[18px]
+                className="relative z-30 mt-6 flex w-full max-w-[1000px] flex-wrap items-center justify-between gap-[18px]
                     co-header rounded-[22px] px-[22px] py-[18px]"
             >
                 <Link to={'/'} className="text-[clamp(1.5rem,3vw,2rem)] font-extrabold text-ink-strong">
