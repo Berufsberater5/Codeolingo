@@ -13,7 +13,8 @@
     --bg-page: hsl(220 30% 97%);
     --bg-gradient: linear-gradient(180deg, #ffffff 0%, #f4f4f4 100%);
     --surface: #ffffff;
-    --surface-glass: rgba(255, 255, 255, 0.92);
+    --surface-glass: hsla(0, 0%, 100%, 0.72);
+    --glass-edge: hsla(0, 0%, 100%, 0.9);
     --surface-2: hsl(231 100% 99%);
     --surface-3: hsl(220 16% 92%);
     --text: hsl(220 18% 15%);
@@ -31,7 +32,8 @@
     --bg-page: hsl(222 24% 10%);
     --bg-gradient: linear-gradient(180deg, hsl(222 24% 11%) 0%, hsl(222 26% 8%) 100%);
     --surface: hsl(222 20% 15%);
-    --surface-glass: hsla(222, 20%, 15%, 0.92);
+    --surface-glass: hsla(222, 22%, 16%, 0.68);
+    --glass-edge: hsla(220, 20%, 92%, 0.12);
     --surface-2: hsl(222 20% 18%);
     --surface-3: hsl(222 16% 22%);
     --text: hsl(220 20% 92%);
@@ -104,6 +106,18 @@
         @apply rounded-2xl bg-surface p-6 shadow-[0_8px_22px_var(--shadow)];
     }
 
+    /* Kopf- und Fußleiste: gefrostetes Glas mit feiner Lichtkante + weichem
+       Schatten. Rein visuell – Größen/Positionen kommen weiter aus dem Markup. */
+    .co-header {
+        @apply border border-line-soft/60 bg-glass backdrop-blur-xl
+            shadow-[inset_0_1px_0_var(--glass-edge),0_14px_34px_-16px_var(--shadow)];
+    }
+
+    .co-tabbar {
+        @apply border-t border-line-soft/60 bg-glass backdrop-blur-xl
+            shadow-[inset_0_1px_0_var(--glass-edge),0_-14px_34px_-16px_var(--shadow)];
+    }
+
     .co-btn-primary {
         @apply cursor-pointer rounded-full bg-accent px-6 py-3 font-bold text-white transition
             hover:-translate-y-0.5 hover:bg-accent-strong hover:shadow-[0_12px_24px_rgba(66,103,255,0.28)]
@@ -142,8 +156,20 @@
     animation: co-float 4s ease-in-out infinite;
 }
 
+/* Pulsierender "Beacon"-Ring – markiert das aktuelle Level im Lernpfad.
+   Nutzt box-shadow (kein transform) -> kein Konflikt mit den Reveal-Animationen. */
+@keyframes co-glow {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); }
+    70%, 100% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--accent) 0%, transparent); }
+}
+
+.co-animate-glow {
+    animation: co-glow 2.2s ease-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .co-animate-float {
+    .co-animate-float,
+    .co-animate-glow {
         animation: none;
     }
 }

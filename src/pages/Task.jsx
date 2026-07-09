@@ -201,8 +201,8 @@ function Task() {
                 >
                     <div
                         ref={modalRef}
-                        className="flex w-full max-w-[420px] flex-col items-center gap-3.5 rounded-[20px] bg-surface
-                            px-7 pb-7 pt-8 text-center shadow-[0_20px_50px_rgba(15,23,42,0.35)]"
+                        className="flex max-h-[90vh] w-full max-w-[420px] flex-col items-center gap-3.5 overflow-y-auto
+                            rounded-[20px] bg-surface px-7 pb-7 pt-8 text-center shadow-[0_20px_50px_rgba(15,23,42,0.35)]"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div
@@ -215,8 +215,8 @@ function Task() {
                             {result.title ?? (result.correct ? "Richtig!" : "Noch nicht ganz")}
                         </h2>
 
-                        <pre className="m-0 w-full overflow-x-auto whitespace-pre-wrap break-words rounded-[10px] bg-page
-                            px-3.5 py-3 text-left font-mono text-[0.9rem] text-ink">
+                        <pre className="m-0 max-h-[38vh] w-full overflow-auto whitespace-pre-wrap break-words rounded-[10px]
+                            bg-page px-3.5 py-3 text-left font-mono text-[0.9rem] text-ink">
                             {code}
                         </pre>
 
