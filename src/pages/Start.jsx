@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { setLanguage, setExtraTopics as persistExtraTopics } from "../utils/settings.js";
-import { checkLanguage } from "../api/openai.js";
-import style from './Start.module.css';
+import { setLanguage, getCachedTopics, setCachedTopics } from "@/utils/settings.js";
+import { checkLanguage } from "@/api/openai.js";
+import { useReveal } from "@/lib/animations.js";
 
 const languages = ["JavaScript", "Python", "Java", "C#"];
 
@@ -11,16 +11,13 @@ function Start() {
     const [isOpen, setIsOpen] = useState(false);
     const [selectedLanguage, setSelectedLanguage] = useState(languages[0]);
     const [customLanguage, setCustomLanguage] = useState("");
-    // Besondere Themen der gewählten Sprache (für das Dropdown im Hauptmenü).
-    const [extraTopics, setExtraTopics] = useState([]);
-    // Für welche Sprache die extraTopics gelten – verhindert doppelte Abrufe.
-    const [topicsForLanguage, setTopicsForLanguage] = useState(null);
     const [checking, setChecking] = useState(false);
     const [checkError, setCheckError] = useState(null);
     const [starting, setStarting] = useState(false);
     const dropdownRef = useRef(null);
 
     const navigate = useNavigate();
+    const scope = useReveal();
 
     useEffect(() => {
         function handleOutsideClick(event) {
@@ -32,7 +29,6 @@ function Start() {
         document.addEventListener("mousedown", handleOutsideClick);
         return () => {
             document.removeEventListener("mousedown", handleOutsideClick);
-            //test
         };
     }, []);
 
@@ -44,8 +40,6 @@ function Start() {
     // werden erst beim Klick auf "Start" geholt (siehe handleStart).
     function selectLanguage(language) {
         setSelectedLanguage(language);
-        setExtraTopics([]);
-        setTopicsForLanguage(null);
         setCheckError(null);
         setIsOpen(false);
     }
@@ -56,6 +50,15 @@ function Start() {
         const value = customLanguage.trim();
         if (!value || checking) return;
 
+        // Bereits im Cache? Dann ohne KI-Abfrage direkt übernehmen.
+        const cached = getCachedTopics(value);
+        if (cached !== null) {
+            setSelectedLanguage(value);
+            setCustomLanguage("");
+            setIsOpen(false);
+            return;
+        }
+
         setChecking(true);
         setCheckError(null);
         try {
@@ -65,9 +68,10 @@ function Start() {
                 return;
             }
             const canonical = result.canonicalName || value;
+            const topics = Array.isArray(result.specialTopics) ? result.specialTopics : [];
             setSelectedLanguage(canonical);
-            setExtraTopics(Array.isArray(result.specialTopics) ? result.specialTopics : []);
-            setTopicsForLanguage(canonical);
+            // Themen dieser Sprache dauerhaft cachen -> keine erneute Abfrage.
+            setCachedTopics(canonical, topics);
             setCustomLanguage("");
             setIsOpen(false);
         } catch (err) {
@@ -100,15 +104,14 @@ function Start() {
         }
     }
 
-    // "Start": Sprache merken und ins Hauptmenü wechseln. Falls die
-    // besonderen Themen für diese Sprache noch nicht geholt wurden
-    // (z. B. eine der Standard-Sprachen), werden sie hier per KI abgerufen.
+    // "Start": Sprache merken und ins Hauptmenü wechseln. Themen zuerst aus
+    // dem Cache – nur bei einer noch unbekannten Sprache wird die KI befragt.
     async function handleStart() {
         if (starting) return;
         setLanguage(selectedLanguage);
 
-        let topics = extraTopics;
-        if (topicsForLanguage !== selectedLanguage) {
+        let topics = getCachedTopics(selectedLanguage);
+        if (topics === null) {
             setStarting(true);
             try {
                 const result = await checkLanguage(selectedLanguage);
@@ -119,49 +122,73 @@ function Start() {
             } finally {
                 setStarting(false);
             }
+            setCachedTopics(selectedLanguage, topics);
         }
 
-        // Themen dauerhaft speichern, damit sie auch beim Wechsel über die
-        // Tab-Leiste (ohne Navigations-State) im Home-Dropdown bleiben.
-        persistExtraTopics(topics);
         navigate('/home', { state: { language: selectedLanguage, extraTopics: topics } });
     }
 
     return (
-        <div className={style.startpageContainer}>
-            <div className={style.startpageHeadline}>Codeolingo <span className={style.startpageAi}>AI</span></div>
-            <div className={style.startpageDropdownContainer}>
-                <span className={style.startpageDropdownLabel}>Programmiersprache:</span>
-                <div className={style.startpageDropdown} ref={dropdownRef}>
+        <div
+            ref={scope}
+            className="flex min-h-screen flex-col items-center justify-center gap-7 px-4 py-10"
+        >
+            <div
+                data-reveal
+                className="text-center text-[clamp(2.5rem,10vw,4.5rem)] font-extrabold text-ink-strong"
+            >
+                Codeolingo <span className="text-accent">AI</span>
+            </div>
+
+            <div
+                data-reveal
+                className="flex items-center justify-center gap-3 text-lg max-sm:w-full max-sm:flex-col"
+            >
+                <span className="font-extrabold text-ink">Programmiersprache:</span>
+                <div className="relative w-[210px] max-sm:w-full max-sm:max-w-[340px]" ref={dropdownRef}>
                     <button
                         type="button"
-                        className={`${style.startpageDropdownTrigger} ${isOpen ? style.isOpen : ''}`}
                         onClick={toggleDropdown}
                         onKeyDown={handleTriggerKeyDown}
+                        className={`relative w-full cursor-pointer rounded-2xl bg-surface px-4 py-3 pr-11
+                            text-center text-[1.2rem] font-bold text-accent-strong shadow-[0_10px_22px_var(--shadow)]
+                            transition ${isOpen ? "ring-2 ring-accent/40" : ""}`}
                     >
                         {selectedLanguage}
+                        <span
+                            aria-hidden="true"
+                            className={`pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-accent
+                                transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+                        >
+                            ▾
+                        </span>
                     </button>
 
                     {isOpen && (
-                        <ul className={style.startpageDropdownMenu} role="listbox">
+                        <ul
+                            role="listbox"
+                            className="absolute inset-x-0 top-[calc(100%+8px)] z-50 list-none rounded-2xl
+                                bg-surface p-1 shadow-[0_14px_32px_var(--shadow)]"
+                        >
                             {languages.map((language) => (
                                 <li key={language}>
                                     <button
                                         type="button"
-                                        className={style.startpageDropdownItem}
                                         onClick={() => selectLanguage(language)}
+                                        className="w-full cursor-pointer rounded-xl p-2 text-center text-base
+                                            text-accent-strong transition hover:bg-accent/10 hover:text-accent"
                                     >
                                         {language}
                                     </button>
                                 </li>
                             ))}
 
-                            <li className={style.startpageDropdownDivider} aria-hidden="true" />
+                            <li className="mx-2 my-1 h-px bg-line-soft" aria-hidden="true" />
 
-                            <li className={style.startpageCustomRow}>
+                            <li className="flex gap-1.5 p-1">
                                 <input
                                     type="text"
-                                    className={style.startpageCustomInput}
+                                    className="co-input min-w-0 flex-1 text-[0.95rem]"
                                     placeholder="Andere Sprache…"
                                     value={customLanguage}
                                     onChange={(event) => setCustomLanguage(event.target.value)}
@@ -171,32 +198,38 @@ function Start() {
                                 />
                                 <button
                                     type="button"
-                                    className={style.startpageCustomButton}
                                     onClick={applyCustomLanguage}
                                     disabled={!customLanguage.trim() || checking}
+                                    className="cursor-pointer rounded-xl bg-accent px-3.5 py-2 font-bold text-white
+                                        transition hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-55"
                                 >
                                     {checking ? "…" : "OK"}
                                 </button>
                             </li>
 
                             {checking && (
-                                <li className={style.startpageCustomHint}>Sprache wird geprüft…</li>
+                                <li className="px-2 pb-1.5 pt-0.5 text-sm text-muted">
+                                    Sprache wird geprüft…
+                                </li>
                             )}
                             {checkError && (
-                                <li className={style.startpageCustomError}>{checkError}</li>
+                                <li className="px-2 pb-1.5 pt-0.5 text-sm text-red-500">{checkError}</li>
                             )}
                         </ul>
                     )}
                 </div>
             </div>
+
             <button
-                className={style.startpageButton}
+                data-reveal
                 onClick={handleStart}
                 disabled={starting}
+                className="co-btn-primary h-[60px] w-[220px] text-[1.2rem] max-sm:w-full max-sm:max-w-[340px]"
             >
                 {starting ? "Themen werden geladen…" : "Start"}
             </button>
         </div>
     );
 }
+
 export default Start;
