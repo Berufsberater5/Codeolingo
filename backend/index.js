@@ -8,6 +8,8 @@
 // Endpunkte:
 //   POST /api/generate-task   -> erzeugt eine neue Aufgabe
 //   POST /api/evaluate-code   -> bewertet den Code des Nutzers
+//   POST /api/check-language  -> prüft Sprache + besondere Themen
+//   POST /api/suggest-topics  -> schlägt weitere Themen zu einer Sprache vor
 //   GET  /api/health          -> einfacher Status-Check
 
 import path from "node:path";
@@ -211,6 +213,65 @@ async function checkLanguage({ language }) {
     return result;
 }
 
+//  4. Weitere Themen zu einer Sprache vorschlagen (für die Einstellungen)
+// Liefert { topics: [...] } – charakteristische Themen dieser Sprache, ohne
+// die Grundlagen und ohne bereits vorhandene Themen.
+async function suggestTopics({ language, existing = [] }) {
+    const system =
+        "Du bist ein Experte für Programmiersprachen und Didaktik. Du antwortest knapp und korrekt auf Deutsch.";
+
+    const existingText = existing.length > 0 ? existing.join(", ") : "(keine)";
+
+    const userPrompt =
+        `Schlage 6 lernenswerte, für die Programmiersprache "${language}" charakteristische ` +
+        `Themen/Konzepte vor. Jeweils als kurzes Stichwort (1-3 Wörter).\n` +
+        `- Nenne NICHT die allgemeinen Grundlagen: ${BASE_TOPICS.join(", ")}.\n` +
+        `- Nenne NICHT bereits vorhandene Themen: ${existingText}.\n` +
+        `- Gib abwechslungsreiche, konkrete Themen ohne Dopplungen zurück.`;
+
+    const response = await client.chat.completions.create({
+        model: OPENAI_MODEL,
+        messages: [
+            { role: "system", content: system },
+            { role: "user", content: userPrompt },
+        ],
+        response_format: {
+            type: "json_schema",
+            json_schema: {
+                name: "topic_suggestions",
+                strict: true,
+                schema: {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                        topics: {
+                            type: "array",
+                            description: "Vorgeschlagene Themen als kurze Stichworte.",
+                            items: { type: "string" },
+                        },
+                    },
+                    required: ["topics"],
+                },
+            },
+        },
+    });
+
+    const result = JSON.parse(response.choices[0].message.content);
+    let topics = Array.isArray(result.topics) ? result.topics : [];
+
+    // Sicherheitsnetz: Grundlagen und bereits vorhandene Themen herausfiltern,
+    // Duplikate entfernen, auf 6 begrenzen.
+    const exclude = new Set(
+        [...BASE_TOPICS, ...existing].map((t) => String(t).toLowerCase().trim()),
+    );
+    topics = topics
+        .map((t) => String(t).trim())
+        .filter((t) => t && !exclude.has(t.toLowerCase()));
+    topics = [...new Set(topics)].slice(0, 6);
+
+    return { topics };
+}
+
 // -------------------------------------------------------------
 //  Express-Server
 // -------------------------------------------------------------
@@ -255,6 +316,23 @@ app.post("/api/check-language", async (req, res) => {
     } catch (err) {
         console.error("check-language fehlgeschlagen:", err);
         res.status(500).json({ error: "Sprache konnte nicht geprüft werden." });
+    }
+});
+
+app.post("/api/suggest-topics", async (req, res) => {
+    try {
+        const { language, existing } = req.body ?? {};
+        if (typeof language !== "string" || !language.trim()) {
+            return res.status(400).json({ error: "Kein Sprachname angegeben." });
+        }
+        const result = await suggestTopics({
+            language: language.trim(),
+            existing: Array.isArray(existing) ? existing : [],
+        });
+        res.json(result);
+    } catch (err) {
+        console.error("suggest-topics fehlgeschlagen:", err);
+        res.status(500).json({ error: "Themenvorschläge konnten nicht geladen werden." });
     }
 });
 

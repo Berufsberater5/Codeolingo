@@ -2,14 +2,15 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 
-import './global.css'
-import Start from "./pages/Start.jsx";
-import Home from "./pages/Home.jsx";
-import NotFoundPage from "./pages/NotFoundPage.jsx";
-import Task from "./pages/Task.jsx";
-import Lernen from "./pages/Lernen.jsx";
-import Ueben from "./pages/Ueben.jsx";
-import Einstellungen from "./pages/Einstellungen.jsx";
+import '@/global.css'
+import { applyTheme, getTheme } from '@/utils/settings.js'
+import Start from '@/pages/Start.jsx'
+import Home from '@/pages/Home.jsx'
+import NotFoundPage from '@/pages/NotFoundPage.jsx'
+import Task from '@/pages/Task.jsx'
+import Lernen from '@/pages/Lernen.jsx'
+import Ueben from '@/pages/Ueben.jsx'
+import Einstellungen from '@/pages/Einstellungen.jsx'
 
 const router = createBrowserRouter([
     {
@@ -41,6 +42,9 @@ const router = createBrowserRouter([
         element: <NotFoundPage />
     }
 ]);
+
+// Gespeichertes Farbschema (hell/dunkel) anwenden, bevor die App rendert.
+applyTheme(getTheme());
 
 createRoot(document.getElementById('root')).render(
     <StrictMode>

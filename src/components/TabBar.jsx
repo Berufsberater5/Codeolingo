@@ -1,5 +1,4 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import style from "./TabBar.module.css";
 
 // Icons (inline SVG, nutzen currentColor -> färben sich mit dem Tab).
 const HomeIcon = () => (
@@ -43,7 +42,12 @@ function TabBar() {
     const navigate = useNavigate();
 
     return (
-        <nav className={style.tabBar} aria-label="Hauptnavigation">
+        <nav
+            aria-label="Hauptnavigation"
+            className="fixed bottom-0 left-1/2 z-40 flex w-full max-w-[1000px] -translate-x-1/2
+                justify-evenly gap-2 rounded-t-[22px] bg-surface px-4 py-3
+                shadow-[0_-8px_28px_var(--shadow)]"
+        >
             {TABS.map((tab) => {
                 const Icon = tab.icon;
                 const isActive = location.pathname === tab.path;
@@ -51,13 +55,19 @@ function TabBar() {
                     <button
                         key={tab.key}
                         type="button"
-                        className={`${style.tab} ${isActive ? style.tabActive : ""}`}
                         onClick={() => navigate(tab.path)}
                         aria-current={isActive ? "page" : undefined}
                         title={tab.label}
+                        className={`flex flex-1 flex-col items-center gap-1 rounded-2xl px-1.5 py-2
+                            text-xs font-semibold transition
+                            ${isActive
+                                ? "bg-accent/10 text-accent"
+                                : "text-soft hover:-translate-y-px hover:text-accent"}`}
                     >
-                        <span className={style.icon}><Icon /></span>
-                        <span className={style.tabLabel}>{tab.label}</span>
+                        <span className="flex h-6 w-6 items-center justify-center [&_svg]:h-6 [&_svg]:w-6">
+                            <Icon />
+                        </span>
+                        <span className="leading-none">{tab.label}</span>
                     </button>
                 );
             })}

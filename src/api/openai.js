@@ -50,3 +50,9 @@ export async function evaluateCode({ task, code, language = "JavaScript" }) {
 export async function checkLanguage(language) {
     return postJson("/api/check-language", { language });
 }
+
+//  4. Weitere Themen zu einer Sprache vorschlagen (für die Einstellungen)
+// Liefert { topics: [...] }. `existing` verhindert doppelte Vorschläge.
+export async function suggestTopics({ language, existing = [] }) {
+    return postJson("/api/suggest-topics", { language, existing });
+}

@@ -1,48 +1,149 @@
-* {
-    box-sizing: border-box;
-}
+@import "tailwindcss";
 
+/* Dark-Mode-Variante: greift, sobald am <html> data-theme="dark" gesetzt ist
+   (wird in src/utils/settings.js gesteuert). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* =============================================================
+   Laufzeit-Farbvariablen (hell). Der Dark-Mode überschreibt sie.
+   Über @theme (weiter unten) werden daraus Tailwind-Utilities wie
+   bg-surface, text-ink, border-line-soft, text-accent, ...
+   ============================================================= */
 :root {
-    color-scheme: light;
-    font-family: Inter, Arial, Helvetica, sans-serif;
-    line-height: 1.5;
-    font-weight: 400;
-    color: hsl(227 18% 18%);
-    background: #ffffff;
+    --bg-page: hsl(220 30% 97%);
+    --bg-gradient: linear-gradient(180deg, #ffffff 0%, #f4f4f4 100%);
+    --surface: #ffffff;
+    --surface-glass: rgba(255, 255, 255, 0.92);
+    --surface-2: hsl(231 100% 99%);
+    --surface-3: hsl(220 16% 92%);
+    --text: hsl(220 18% 15%);
+    --text-strong: hsl(0 0% 0%);
+    --text-muted: hsl(220 14% 35%);
+    --text-soft: hsl(227 14% 55%);
+    --accent: hsl(227 88% 65%);
+    --accent-strong: hsl(227 88% 55%);
+    --border: hsl(0 0% 66%);
+    --border-soft: hsl(220 16% 88%);
+    --shadow: rgba(15, 23, 42, 0.08);
 }
 
-html,
-body,
-#root {
-    min-height: 100%;
+:root[data-theme="dark"] {
+    --bg-page: hsl(222 24% 10%);
+    --bg-gradient: linear-gradient(180deg, hsl(222 24% 11%) 0%, hsl(222 26% 8%) 100%);
+    --surface: hsl(222 20% 15%);
+    --surface-glass: hsla(222, 20%, 15%, 0.92);
+    --surface-2: hsl(222 20% 18%);
+    --surface-3: hsl(222 16% 22%);
+    --text: hsl(220 20% 92%);
+    --text-strong: hsl(220 24% 96%);
+    --text-muted: hsl(220 14% 72%);
+    --text-soft: hsl(220 12% 62%);
+    --accent: hsl(227 90% 72%);
+    --accent-strong: hsl(227 92% 80%);
+    --border: hsl(222 14% 34%);
+    --border-soft: hsl(222 14% 28%);
+    --shadow: rgba(0, 0, 0, 0.55);
 }
 
-body {
-    margin: 0;
-    min-width: 320px;
-    background: linear-gradient(180deg, #ffffff 0%, #f4f4f4 100%);
+/* Farb-Utilities aus den Laufzeit-Variablen ableiten ("inline" =>
+   die Utilities referenzieren die var() direkt und reagieren live auf
+   den Theme-Wechsel). */
+@theme inline {
+    --color-page: var(--bg-page);
+    --color-surface: var(--surface);
+    --color-surface-2: var(--surface-2);
+    --color-surface-3: var(--surface-3);
+    --color-glass: var(--surface-glass);
+    --color-ink: var(--text);
+    --color-ink-strong: var(--text-strong);
+    --color-muted: var(--text-muted);
+    --color-soft: var(--text-soft);
+    --color-accent: var(--accent);
+    --color-accent-strong: var(--accent-strong);
+    --color-line: var(--border);
+    --color-line-soft: var(--border-soft);
 }
 
-button,
-input,
-select,
-textarea {
-    font: inherit;
+/* =============================================================
+   Basis-Styles
+   ============================================================= */
+@layer base {
+    html {
+        color-scheme: light;
+    }
+
+    html[data-theme="dark"] {
+        color-scheme: dark;
+    }
+
+    body {
+        margin: 0;
+        min-width: 320px;
+        min-height: 100vh;
+        font-family: Inter, Arial, Helvetica, sans-serif;
+        color: var(--text);
+        background: var(--bg-gradient);
+    }
+
+    button {
+        transition: background-color 0.2s ease, color 0.2s ease,
+            transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    :focus-visible {
+        outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent);
+        outline-offset: 3px;
+    }
 }
 
-button {
-    border: none;
-    transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+/* =============================================================
+   Wiederverwendbare Komponentenklassen (auf Tailwind-Utilities aufgebaut)
+   ============================================================= */
+@layer components {
+    .co-card {
+        @apply rounded-2xl bg-surface p-6 shadow-[0_8px_22px_var(--shadow)];
+    }
+
+    .co-btn-primary {
+        @apply cursor-pointer rounded-full bg-accent px-6 py-3 font-bold text-white transition
+            hover:-translate-y-0.5 hover:bg-accent-strong hover:shadow-[0_12px_24px_rgba(66,103,255,0.28)]
+            disabled:cursor-not-allowed disabled:opacity-60;
+    }
+
+    .co-btn-ghost {
+        @apply cursor-pointer rounded-xl bg-surface-3 px-[18px] py-2.5 font-bold text-muted transition
+            hover:text-ink disabled:cursor-not-allowed disabled:opacity-60;
+    }
+
+    .co-chip {
+        @apply inline-block rounded-full px-3 py-1.5 text-sm font-semibold;
+    }
+
+    .co-input {
+        @apply w-full rounded-xl border border-line-soft bg-surface-2 px-3 py-2.5
+            text-ink outline-none transition focus:border-accent;
+    }
 }
 
-button:focus-visible,
-select:focus-visible,
-a:focus-visible {
-    outline: 3px solid hsl(227 88% 65% / 0.35);
-    outline-offset: 3px;
+/* =============================================================
+   Keyframes für dezente, rein visuelle Effekte
+   ============================================================= */
+@keyframes co-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
 }
 
-a {
-    color: inherit;
-    text-decoration: none;
+@keyframes co-pulse-soft {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.65; }
+}
+
+.co-animate-float {
+    animation: co-float 4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .co-animate-float {
+        animation: none;
+    }
 }
