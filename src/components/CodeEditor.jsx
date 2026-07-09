@@ -1,4 +1,3 @@
-import { useState } from "react";
 import CodeMirror from "@uiw/react-codemirror";
 import { javascript } from "@codemirror/lang-javascript";
 import { python } from "@codemirror/lang-python";
@@ -18,20 +17,13 @@ function extensionForLanguage(language) {
 }
 
 function Editor({ value, onChange, language = "JavaScript", height = "300px" }) {
-    // Falls kein value/onChange übergeben wird, verwaltet die Komponente
-    // ihren eigenen State (Rückwärtskompatibilität).
-    const [internal, setInternal] = useState("");
-    const isControlled = value !== undefined && onChange !== undefined;
-    const code = isControlled ? value : internal;
-    const handleChange = isControlled ? onChange : setInternal;
-
     return (
         <CodeMirror
-            value={code}
+            value={value}
             height={height}
             extensions={[extensionForLanguage(language)]}
             placeholder={"Hier kannst du deinen Code eingeben..."}
-            onChange={handleChange}
+            onChange={onChange}
             theme={oneDark}
         />
     );

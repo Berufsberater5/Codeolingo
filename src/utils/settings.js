@@ -68,18 +68,10 @@ export function setCachedTopics(language, topics) {
     writeTopicMap(map);
 }
 
-// Prüft, ob für eine Sprache bereits Themen gecacht sind.
-export function hasCachedTopics(language) {
-    return getCachedTopics(language) !== null;
-}
-
-// Besondere Themen der AKTUELLEN Sprache (Backwards-Kompatibilität für Home).
+// Besondere Themen der AKTUELLEN Sprache (wird auf der Home-Seite genutzt,
+// wenn kein Navigations-State vorhanden ist – z. B. nach Tab-Wechsel).
 export function getExtraTopics() {
     return getCachedTopics(getLanguage()) || [];
-}
-
-export function setExtraTopics(topics) {
-    setCachedTopics(getLanguage(), topics);
 }
 
 // -------------------------------------------------------------

@@ -19,8 +19,8 @@ function Task() {
     const practiceTask = location.state?.practiceTask ?? null;
 
     const language = practiceTask?.language ?? location.state?.language ?? getLanguage();
-    const rawTopic = practiceTask?.topic ?? location.state?.topic;
-    const topic = (!rawTopic || rawTopic === "noch nicht ausgewählt") ? "Variablen" : rawTopic;
+    // Fallback auf "Variablen", falls /task ohne Thema aufgerufen wird.
+    const topic = practiceTask?.topic ?? location.state?.topic ?? "Variablen";
 
     const [selectedLevel, setSelectedLevel] = useState(practiceTask?.level ?? location.state?.level ?? null);
     const [task, setTask] = useState(null);

@@ -105,13 +105,3 @@ export function animateWidth(el, toPercent) {
         { width: `${toPercent}%`, duration: 0.8, ease: "power2.out" },
     );
 }
-
-// Kleiner Hover-/Klick-"Bounce" für einzelne Elemente per ref.
-export function bounce(el) {
-    if (!el || prefersReducedMotion()) return;
-    gsap.fromTo(
-        el,
-        { scale: 0.92 },
-        { scale: 1, duration: 0.4, ease: "elastic.out(1, 0.5)" },
-    );
-}
