@@ -9,6 +9,8 @@
 
 const LANGUAGE_KEY = "codeolingo:language";
 const TOPICS_KEY = "codeolingo:topicsByLanguage";
+const INTROS_KEY = "codeolingo:topicIntros";
+const CURRENT_TOPIC_KEY = "codeolingo:currentTopic";
 const THEME_KEY = "codeolingo:theme";
 
 export function getLanguage() {
@@ -72,6 +74,79 @@ export function setCachedTopics(language, topics) {
 // wenn kein Navigations-State vorhanden ist – z. B. nach Tab-Wechsel).
 export function getExtraTopics() {
     return getCachedTopics(getLanguage()) || [];
+}
+
+// -------------------------------------------------------------
+//  Themen-Einführungen (Cache pro Sprache + Thema)
+// -------------------------------------------------------------
+//
+// Für besondere Themen (nicht in den hartcodierten Grundthemen) wird die
+// kurze Einführung EINMAL per KI geholt und hier gecacht, damit sie beim
+// erneuten Öffnen eines Levels nicht wieder abgefragt werden muss.
+// Struktur:  { "JavaScript|Ownership": { text: "…", example: "…" } }
+
+function introKey(language, topic) {
+    return `${language}|${topic}`;
+}
+
+function readIntroMap() {
+    try {
+        return JSON.parse(localStorage.getItem(INTROS_KEY)) || {};
+    } catch {
+        return {};
+    }
+}
+
+// Gibt die gecachte Einführung { text, example } zu Sprache+Thema zurück –
+// oder null, wenn dafür noch nie eine geholt wurde (dann muss die KI ran).
+// Ältere String-Einträge (ohne Beispiel) werden verträglich umgewandelt.
+export function getCachedIntro(language, topic) {
+    const map = readIntroMap();
+    const key = introKey(language, topic);
+    if (!Object.prototype.hasOwnProperty.call(map, key)) return null;
+    const value = map[key];
+    if (typeof value === "string") return { text: value, example: "" };
+    return value;
+}
+
+// Speichert die Einführung { text, example } zu Sprache+Thema im Cache.
+export function setCachedIntro(language, topic, intro) {
+    if (!language || !topic) return;
+    const map = readIntroMap();
+    map[introKey(language, topic)] = {
+        text: String(intro?.text ?? ""),
+        example: String(intro?.example ?? ""),
+    };
+    try {
+        localStorage.setItem(INTROS_KEY, JSON.stringify(map));
+    } catch {
+        // localStorage nicht verfügbar – ignorieren.
+    }
+}
+
+// -------------------------------------------------------------
+//  Zuletzt gewähltes Thema (für die Home-Seite)
+// -------------------------------------------------------------
+//
+// Merkt sich das auf Home gewählte Thema, damit es nach dem Öffnen eines
+// Levels (und Zurückkehren) erhalten bleibt und nicht auf das erste
+// Grundthema zurückspringt.
+
+export function getCurrentTopic() {
+    try {
+        return localStorage.getItem(CURRENT_TOPIC_KEY) || null;
+    } catch {
+        return null;
+    }
+}
+
+export function setCurrentTopic(topic) {
+    if (!topic) return;
+    try {
+        localStorage.setItem(CURRENT_TOPIC_KEY, topic);
+    } catch {
+        // localStorage nicht verfügbar – ignorieren.
+    }
 }
 
 // -------------------------------------------------------------

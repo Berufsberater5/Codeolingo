@@ -4,7 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import TopicDropdown from "@/components/TopicDropdown.jsx";
 import TabBar from "@/components/TabBar.jsx";
 import { isLevelUnlocked, getCompletedLevels, getLevelInfo } from "@/utils/progress.js";
-import { getLanguage, getExtraTopics } from "@/utils/settings.js";
+import { getStreak } from "@/utils/streak.js";
+import {
+    getLanguage,
+    getExtraTopics,
+    getCurrentTopic as getStoredTopic,
+    setCurrentTopic as storeCurrentTopic,
+} from "@/utils/settings.js";
 import { BASE_TOPICS } from "@/data/exampleTasks.js";
 import { useReveal, animateWidth } from "@/lib/animations.js";
 
@@ -22,13 +28,26 @@ function Home() {
     const allTopics = [...topics, ...extraTopics.filter((t) => !topics.includes(t))];
 
     const navigate = useNavigate();
-    const [currentTopic, setCurrentTopic] = useState(topics[0]);
+    // Zuletzt gewähltes Thema wiederherstellen (sofern in dieser Sprache
+    // vorhanden), sonst mit dem ersten Grundthema starten.
+    const [currentTopic, setCurrentTopicState] = useState(() => {
+        const stored = getStoredTopic();
+        return stored && allTopics.includes(stored) ? stored : topics[0];
+    });
     const effectiveTopic = currentTopic;
+
+    // Themenwechsel: State setzen und dauerhaft merken.
+    function handleTopicChange(topic) {
+        setCurrentTopicState(topic);
+        storeCurrentTopic(topic);
+    }
 
     const scope = useReveal(currentTopic);
 
     // Nutzer-Level & XP (global) für das Stats-Panel.
     const levelInfo = getLevelInfo();
+    // Tages-Streak (aufeinanderfolgende aktive Tage).
+    const streak = getStreak();
     const xpRef = useRef(null);
     useEffect(() => {
         animateWidth(xpRef.current, levelInfo.progress);
@@ -50,7 +69,7 @@ function Home() {
                     options={allTopics}
                     value={currentTopic}
                     placeholder="Thema wählen"
-                    onChange={setCurrentTopic}
+                    onChange={handleTopicChange}
                 />
             </header>
 
@@ -64,6 +83,17 @@ function Home() {
                     >
                         <span className="text-[0.6rem] font-bold uppercase tracking-wide opacity-85">Level</span>
                         <span className="text-2xl font-extrabold leading-none">{levelInfo.level}</span>
+                    </div>
+
+                    {/* Tages-Streak */}
+                    <div
+                        style={{ background: "linear-gradient(135deg, #fb923c, #ef4444)" }}
+                        className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-2xl
+                            text-white shadow-[0_10px_24px_-6px_rgba(239,68,68,0.6)]"
+                        title={streak > 0 ? `${streak} Tage in Folge aktiv` : "Löse heute eine Aufgabe, um deine Serie zu starten"}
+                    >
+                        <span className="text-xl leading-none">🔥</span>
+                        <span className="mt-0.5 text-xl font-extrabold leading-none">{streak}</span>
                     </div>
 
                     <div className="min-w-[180px] flex-1">

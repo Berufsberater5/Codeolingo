@@ -1,9 +1,13 @@
 // =============================================================
 //  KI-Anbindung (über das Backend)
 // =============================================================
-// Hier werden zwei Dinge erledigt:
+// Hier liegen alle KI-Aufrufe des Frontends:
 //   1. generateTask()  -> lässt die KI eine passende Aufgabe erzeugen
 //   2. evaluateCode()  -> lässt die KI den Code des Nutzers bewerten
+//   3. getHint()       -> holt einen (progressiven) Tipp zur Aufgabe
+//   4. explainTopic()  -> holt eine kurze Einführung zu einem Thema
+//   5. checkLanguage() -> prüft eine Sprache + besondere Themen
+//   6. suggestTopics() -> schlägt weitere Themen zu einer Sprache vor
 //
 // Die eigentlichen KI-Aufrufe laufen NICHT mehr im Browser, sondern
 // im kleinen Backend (siehe backend/index.js). Dadurch bleibt der
@@ -45,13 +49,25 @@ export async function evaluateCode({ task, code, language = "JavaScript" }) {
     return postJson("/api/evaluate-code", { task, code, language });
 }
 
-//  3. Programmiersprache prüfen + besondere Themen ermitteln
+//  3. Tipp zur Aufgabe holen (progressiv, je nach hintsUsed)
+// Liefert { hint, isSolution }.
+export async function getHint({ task, code = "", language = "JavaScript", hintsUsed = 0 }) {
+    return postJson("/api/hint", { task, code, language, hintsUsed });
+}
+
+//  4. Kurze Einführung zu einem Thema holen (für nicht hartcodierte Themen)
+// Liefert { explanation, example }.
+export async function explainTopic({ topic, language = "JavaScript" }) {
+    return postJson("/api/explain-topic", { topic, language });
+}
+
+//  5. Programmiersprache prüfen + besondere Themen ermitteln
 // Liefert { isLanguage, canonicalName, specialTopics }.
 export async function checkLanguage(language) {
     return postJson("/api/check-language", { language });
 }
 
-//  4. Weitere Themen zu einer Sprache vorschlagen (für die Einstellungen)
+//  6. Weitere Themen zu einer Sprache vorschlagen (für die Einstellungen)
 // Liefert { topics: [...] }. `existing` verhindert doppelte Vorschläge.
 export async function suggestTopics({ language, existing = [] }) {
     return postJson("/api/suggest-topics", { language, existing });
