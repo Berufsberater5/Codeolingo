@@ -2,11 +2,13 @@ import { useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import Editor from "@/components/CodeEditor.jsx";
-import { generateTask, evaluateCode } from "@/api/openai.js";
-import { isLevelUnlocked, markLevelCompleted, addXp } from "@/utils/progress.js";
+import { generateTask, evaluateCode, getHint, explainTopic } from "@/api/openai.js";
+import { isLevelUnlocked, markLevelCompleted, addXp, getLevelInfo } from "@/utils/progress.js";
 import { addPracticeTask, removePracticeTask } from "@/utils/practice.js";
-import { getLanguage } from "@/utils/settings.js";
-import { useReveal, popIn } from "@/lib/animations.js";
+import { recordActivity } from "@/utils/streak.js";
+import { getLanguage, getCachedIntro, setCachedIntro } from "@/utils/settings.js";
+import { getHardcodedIntro } from "@/data/topicIntros.js";
+import { useReveal, popIn, fireConfetti } from "@/lib/animations.js";
 
 const LEVELS = [1, 2, 3, 4, 5];
 
@@ -19,12 +21,15 @@ function Task() {
     const practiceTask = location.state?.practiceTask ?? null;
 
     const language = practiceTask?.language ?? location.state?.language ?? getLanguage();
-    const rawTopic = practiceTask?.topic ?? location.state?.topic;
-    const topic = (!rawTopic || rawTopic === "noch nicht ausgewählt") ? "Variablen" : rawTopic;
+    // Fallback auf "Variablen", falls /task ohne Thema aufgerufen wird.
+    const topic = practiceTask?.topic ?? location.state?.topic ?? "Variablen";
 
     const [selectedLevel, setSelectedLevel] = useState(practiceTask?.level ?? location.state?.level ?? null);
     const [task, setTask] = useState(null);
     const [code, setCode] = useState("");
+
+    // Zähler, um bei "🔄 Neue Aufgabe" (#6) den Lade-Effekt erneut auszulösen.
+    const [reloadKey, setReloadKey] = useState(0);
 
     const attemptsRef = useRef(0);
 
@@ -32,22 +37,46 @@ function Task() {
     const [checking, setChecking] = useState(false);
     const [error, setError] = useState(null);
 
+    // Tipp-/Lösung-Funktion (#3): progressiv – je öfter angefordert, desto mehr.
+    const [hint, setHint] = useState(null);
+    const [hintsUsed, setHintsUsed] = useState(0);
+    const [loadingHint, setLoadingHint] = useState(false);
+
+    // Themen-Einführung (#7), die VOR dem Level angezeigt wird. Im Übungsmodus
+    // (Aufgabe erneut lösen) wird sie übersprungen.
+    const [introDone, setIntroDone] = useState(Boolean(practiceTask));
+    // Einführung { text, example } zum Thema. Grundthemen sind sofort da
+    // (hartcodiert) -> kein kurzes Aufblitzen.
+    const [intro, setIntro] = useState(() => (practiceTask ? null : getHardcodedIntro(topic, language)));
+    const [loadingIntro, setLoadingIntro] = useState(false);
+
     // Ergebnis der Bewertung -> steuert das Popup. null = kein Popup.
     const [result, setResult] = useState(null);
+    // Nutzer-Level-Aufstieg (#14): neue Level-Nummer, wenn die gelöste Aufgabe
+    // ein Level-Up ausgelöst hat – sonst null.
+    const [leveledUp, setLeveledUp] = useState(null);
 
     const scope = useReveal();
     const modalRef = useRef(null);
 
     // Popup dezent "aufploppen" lassen, sobald ein Ergebnis vorliegt.
+    // Bei einem Level-Aufstieg zusätzlich Konfetti regnen lassen (#14).
     useEffect(() => {
-        if (result) popIn(modalRef.current);
-    }, [result]);
+        if (!result) return;
+        popIn(modalRef.current);
+        if (leveledUp) fireConfetti();
+    }, [result, leveledUp]);
 
     useEffect(() => {
         attemptsRef.current = 0;
+        /* eslint-disable react-hooks/set-state-in-effect */
+        // Tipps gehören zur konkreten Aufgabe -> bei jeder neuen Aufgabe zurücksetzen.
+        setHint(null);
+        setHintsUsed(0);
+        setLoadingHint(false);
+        setLeveledUp(null);
 
         if (practiceTask) {
-            /* eslint-disable react-hooks/set-state-in-effect */
             setTask({ task: practiceTask.task });
             setCode("");
             setError(null);
@@ -81,19 +110,76 @@ function Task() {
         return () => {
             ignore = true;
         };
-    }, [selectedLevel, topic, language, practiceTask]);
+    }, [selectedLevel, topic, language, practiceTask, reloadKey]);
+
+    // #7: Einführung { text, example } zum Thema laden (nur im normalen Modus).
+    //   - Grundthema mit hartcodiertem Beispiel für die Sprache -> sofort.
+    //   - sonst Cache, dann KI (die den Text und/oder das Beispiel liefert).
+    // Bei einem Grundthema bleibt der hartcodierte Text erhalten; nur das
+    // fehlende Code-Beispiel kommt dann von der KI.
+    useEffect(() => {
+        if (practiceTask) return;
+
+        /* eslint-disable react-hooks/set-state-in-effect */
+        const hard = getHardcodedIntro(topic, language);
+        if (hard && hard.example) {
+            setIntro(hard);
+            return;
+        }
+
+        const cached = getCachedIntro(language, topic);
+        if (cached !== null) {
+            setIntro(hard ? { text: hard.text, example: cached.example } : cached);
+            return;
+        }
+        /* eslint-enable react-hooks/set-state-in-effect */
+
+        let ignore = false;
+        setLoadingIntro(true);
+
+        explainTopic({ topic, language })
+            .then((res) => {
+                if (ignore) return;
+                // Grundthema: kuratierten Text behalten, nur Beispiel von der KI.
+                const next = {
+                    text: hard ? hard.text : (res?.explanation ?? ""),
+                    example: res?.example ?? "",
+                };
+                setIntro(next);
+                setCachedIntro(language, topic, next);
+            })
+            .catch((err) => {
+                if (ignore) return;
+                console.error(err);
+                // Ohne KI trotzdem starten: Text (falls hartcodiert), kein Beispiel.
+                setIntro({ text: hard ? hard.text : "", example: "" });
+            })
+            .finally(() => {
+                if (!ignore) setLoadingIntro(false);
+            });
+
+        return () => {
+            ignore = true;
+        };
+    }, [topic, language, practiceTask]);
 
     async function handleCheck() {
         if (!task || !code.trim()) return;
         setChecking(true);
         setError(null);
+        setLeveledUp(null);
         attemptsRef.current += 1;
         const isFirstAttempt = attemptsRef.current === 1;
         try {
             const evaluation = await evaluateCode({ task: task.task, code, language });
             if (evaluation.correct) {
                 // Jede gelöste Aufgabe gibt XP -> steigert das Nutzer-Level.
-                addXp();
+                const levelBefore = getLevelInfo().level;
+                const totalXp = addXp();
+                const levelAfter = getLevelInfo(totalXp).level;
+                if (levelAfter > levelBefore) setLeveledUp(levelAfter);
+                // Aktivität für die Tages-Streak festhalten.
+                recordActivity();
                 if (practiceTask) {
                     removePracticeTask(practiceTask.id);
                 } else {
@@ -111,6 +197,30 @@ function Task() {
         }
     }
 
+    // #3: Einen (progressiven) Tipp holen. Jeder Klick verrät etwas mehr,
+    // der dritte zeigt die komplette Lösung.
+    async function handleHint() {
+        if (!task || loadingHint) return;
+        setLoadingHint(true);
+        setError(null);
+        try {
+            const hintResult = await getHint({ task: task.task, code, language, hintsUsed });
+            setHint(hintResult);
+            setHintsUsed((n) => n + 1);
+        } catch (err) {
+            console.error(err);
+            setError("Tipp konnte nicht geladen werden. Ist der API-Key gesetzt?");
+        } finally {
+            setLoadingHint(false);
+        }
+    }
+
+    // #6: Aktuelle Aufgabe verwerfen und eine neue generieren lassen.
+    function handleNewTask() {
+        if (loadingTask) return;
+        setReloadKey((k) => k + 1);
+    }
+
     function handleContinue() {
         const wasCorrect = result?.correct;
         setResult(null);
@@ -120,8 +230,13 @@ function Task() {
             return;
         }
 
-        if (wasCorrect && selectedLevel < LEVELS.length) {
+        if (!wasCorrect) return;
+
+        if (selectedLevel < LEVELS.length) {
             setSelectedLevel(selectedLevel + 1);
+        } else {
+            // Letztes Level des Themas geschafft -> zurück ins Hauptmenü.
+            navigate('/home', { state: { language } });
         }
     }
 
@@ -165,6 +280,50 @@ function Task() {
                             Zurück zur Übersicht
                         </button>
                     </div>
+                ) : !introDone ? (
+                    <div className="flex flex-col gap-6 px-7 pb-8 pt-[22px]">
+                        <div className="flex flex-col gap-1">
+                            <span className="text-[0.85rem] font-bold uppercase tracking-wide text-emerald-600">
+                                Level {selectedLevel} · Einführung
+                            </span>
+                            <h1 className="m-0 text-[1.7rem] font-extrabold leading-tight text-ink">{topic}</h1>
+                        </div>
+
+                        <div className="flex flex-col gap-3 rounded-xl bg-emerald-500/10 px-5 py-4">
+                            <div className="flex gap-3">
+                                <span className="text-[1.3rem] leading-snug">📘</span>
+                                <p className="m-0 text-[1rem] leading-relaxed text-muted">
+                                    {intro?.text
+                                        ? intro.text
+                                        : loadingIntro
+                                            ? "Einführung wird geladen…"
+                                            : `Los geht's mit dem Thema „${topic}". Viel Erfolg!`}
+                                </p>
+                            </div>
+
+                            {intro?.example && (
+                                <div className="flex flex-col gap-1.5">
+                                    <span className="text-[0.8rem] font-bold uppercase tracking-wide text-emerald-700">
+                                        Beispiel
+                                    </span>
+                                    <pre className="m-0 overflow-x-auto whitespace-pre rounded-[10px] bg-[hsl(220_26%_14%)]
+                                        px-4 py-3.5 font-mono text-[0.9rem] leading-relaxed text-[hsl(150_60%_80%)]">
+                                        {intro.example}
+                                    </pre>
+                                </div>
+                            )}
+                        </div>
+
+                        <button
+                            onClick={() => setIntroDone(true)}
+                            disabled={loadingIntro && !intro?.text}
+                            className="self-center cursor-pointer rounded-full bg-emerald-600 px-14 py-3.5 text-[1.05rem]
+                                font-bold tracking-wide text-white transition hover:-translate-y-px hover:bg-emerald-700
+                                hover:shadow-[0_6px_18px_rgba(34,158,118,0.32)] disabled:cursor-not-allowed disabled:opacity-55"
+                        >
+                            Los geht's ▶
+                        </button>
+                    </div>
                 ) : (
                     <div className="flex flex-col gap-6 px-7 pb-8 pt-[22px]">
                         <h1 className="m-0 text-[1.7rem] font-extrabold leading-tight text-ink">
@@ -178,17 +337,69 @@ function Task() {
                             </div>
                         </div>
 
+                        {/* Tipp / Lösung (#3) */}
+                        {hint && (
+                            <div
+                                className={`flex gap-2.5 rounded-xl px-4 py-3.5 text-left
+                                    ${hint.isSolution ? "bg-amber-500/10" : "bg-sky-500/10"}`}
+                            >
+                                <span className="text-[1.1rem] leading-snug">{hint.isSolution ? "🔑" : "💡"}</span>
+                                <div>
+                                    <strong className={`mb-0.5 block text-[0.9rem] ${hint.isSolution ? "text-amber-700" : "text-sky-700"}`}>
+                                        {hint.isSolution ? "Lösung" : "Tipp"}
+                                    </strong>
+                                    <p className="m-0 whitespace-pre-wrap text-[0.9rem] leading-relaxed text-muted">
+                                        {hint.hint}
+                                    </p>
+                                </div>
+                            </div>
+                        )}
+
                         {error && <p className="m-0 text-sm font-semibold text-red-500">{error}</p>}
 
-                        <button
-                            onClick={handleCheck}
-                            disabled={loadingTask || checking || !code.trim()}
-                            className="self-center cursor-pointer rounded-full bg-emerald-600 px-14 py-3.5 text-[1.05rem]
-                                font-bold tracking-wide text-white transition hover:-translate-y-px hover:bg-emerald-700
-                                hover:shadow-[0_6px_18px_rgba(34,158,118,0.32)] disabled:cursor-not-allowed disabled:opacity-55"
-                        >
-                            {checking ? "Wird geprüft…" : "▶ Check"}
-                        </button>
+                        <div className="flex flex-wrap items-center justify-center gap-3">
+                            {!practiceTask && (
+                                <button
+                                    onClick={handleNewTask}
+                                    disabled={loadingTask || checking}
+                                    title="Neue Aufgabe generieren"
+                                    className="cursor-pointer rounded-full border border-line-soft bg-surface px-5 py-3 text-sm
+                                        font-bold text-muted transition hover:-translate-y-px hover:border-emerald-400 hover:text-ink
+                                        disabled:cursor-not-allowed disabled:opacity-55"
+                                >
+                                    🔄 Neue Aufgabe
+                                </button>
+                            )}
+
+                            <button
+                                onClick={handleCheck}
+                                disabled={loadingTask || checking || !code.trim()}
+                                className="cursor-pointer rounded-full bg-emerald-600 px-14 py-3.5 text-[1.05rem]
+                                    font-bold tracking-wide text-white transition hover:-translate-y-px hover:bg-emerald-700
+                                    hover:shadow-[0_6px_18px_rgba(34,158,118,0.32)] disabled:cursor-not-allowed disabled:opacity-55"
+                            >
+                                {checking ? "Wird geprüft…" : "▶ Check"}
+                            </button>
+
+                            <button
+                                onClick={handleHint}
+                                disabled={loadingTask || loadingHint || hintsUsed >= 3}
+                                title="Tipp zur Aufgabe anzeigen"
+                                className="cursor-pointer rounded-full border border-line-soft bg-surface px-5 py-3 text-sm
+                                    font-bold text-sky-600 transition hover:-translate-y-px hover:border-sky-400
+                                    disabled:cursor-not-allowed disabled:opacity-55"
+                            >
+                                {loadingHint
+                                    ? "Tipp lädt…"
+                                    : hintsUsed === 0
+                                        ? "💡 Tipp"
+                                        : hintsUsed === 1
+                                            ? "💡 Mehr Hilfe"
+                                            : hintsUsed === 2
+                                                ? "🔑 Lösung zeigen"
+                                                : "🔑 Lösung angezeigt"}
+                            </button>
+                        </div>
                     </div>
                 )}
             </div>
@@ -201,8 +412,8 @@ function Task() {
                 >
                     <div
                         ref={modalRef}
-                        className="flex w-full max-w-[420px] flex-col items-center gap-3.5 rounded-[20px] bg-surface
-                            px-7 pb-7 pt-8 text-center shadow-[0_20px_50px_rgba(15,23,42,0.35)]"
+                        className="flex max-h-[90vh] w-full max-w-[420px] flex-col items-center gap-3.5 overflow-y-auto
+                            rounded-[20px] bg-surface px-7 pb-7 pt-8 text-center shadow-[0_20px_50px_rgba(15,23,42,0.35)]"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div
@@ -215,8 +426,22 @@ function Task() {
                             {result.title ?? (result.correct ? "Richtig!" : "Noch nicht ganz")}
                         </h2>
 
-                        <pre className="m-0 w-full overflow-x-auto whitespace-pre-wrap break-words rounded-[10px] bg-page
-                            px-3.5 py-3 text-left font-mono text-[0.9rem] text-ink">
+                        {/* Level-Up-Banner (#14) */}
+                        {leveledUp && (
+                            <div
+                                className="flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-white
+                                    shadow-[0_10px_24px_-6px_var(--accent)]"
+                                style={{ background: "linear-gradient(135deg, var(--accent), var(--accent-strong))" }}
+                            >
+                                <span className="text-[1.4rem] leading-none">🎉</span>
+                                <span className="text-[1.05rem] font-extrabold">
+                                    Level Up! Du bist jetzt Level {leveledUp}
+                                </span>
+                            </div>
+                        )}
+
+                        <pre className="m-0 max-h-[38vh] w-full overflow-auto whitespace-pre-wrap break-words rounded-[10px]
+                            bg-page px-3.5 py-3 text-left font-mono text-[0.9rem] text-ink">
                             {code}
                         </pre>
 

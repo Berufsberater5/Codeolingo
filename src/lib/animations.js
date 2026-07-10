@@ -92,6 +92,69 @@ export function popIn(el) {
     );
 }
 
+// Kleiner Konfetti-Regen (z. B. beim Level-Up). Erzeugt kurzlebige Partikel
+// direkt im <body>, animiert sie mit GSAP und räumt sie danach wieder auf.
+export function fireConfetti({ count = 110 } = {}) {
+    if (typeof document === "undefined" || prefersReducedMotion()) return;
+
+    const colors = ["#22c55e", "#3b82f6", "#f59e0b", "#ef4444", "#a855f7", "#ec4899", "#14b8a6"];
+
+    const container = document.createElement("div");
+    container.style.cssText =
+        "position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:hidden;";
+    document.body.appendChild(container);
+
+    const originX = window.innerWidth / 2;
+    const originY = window.innerHeight * 0.4;
+    let maxDuration = 0;
+
+    for (let i = 0; i < count; i++) {
+        const el = document.createElement("div");
+        const size = gsap.utils.random(7, 13);
+        const round = Math.random() > 0.5;
+        const color = colors[Math.floor(Math.random() * colors.length)];
+        el.style.cssText =
+            `position:absolute;top:0;left:0;width:${size}px;` +
+            `height:${round ? size : size * 0.45}px;background:${color};` +
+            `border-radius:${round ? "50%" : "2px"};will-change:transform,opacity;`;
+        container.appendChild(el);
+
+        // Erst nach oben/außen "platzen", dann mit Schwerkraft herunterfallen.
+        const dx = gsap.utils.random(-280, 280);
+        const riseY = gsap.utils.random(-280, -130);
+        const rise = gsap.utils.random(0.4, 0.7);
+        const fall = gsap.utils.random(1.0, 1.7);
+        maxDuration = Math.max(maxDuration, rise + fall);
+
+        gsap.set(el, {
+            x: originX,
+            y: originY,
+            rotation: gsap.utils.random(0, 360),
+            opacity: 1,
+        });
+
+        gsap
+            .timeline()
+            .to(el, {
+                x: originX + dx * 0.6,
+                y: originY + riseY,
+                rotation: `+=${gsap.utils.random(90, 360)}`,
+                duration: rise,
+                ease: "power2.out",
+            })
+            .to(el, {
+                x: originX + dx,
+                y: window.innerHeight + 60,
+                rotation: `+=${gsap.utils.random(180, 540)}`,
+                opacity: 0,
+                duration: fall,
+                ease: "power1.in",
+            });
+    }
+
+    gsap.delayedCall(maxDuration + 0.3, () => container.remove());
+}
+
 // Animiert die Breite eines Fortschrittsbalkens von 0 auf den Zielwert (%).
 export function animateWidth(el, toPercent) {
     if (!el) return;
@@ -103,15 +166,5 @@ export function animateWidth(el, toPercent) {
         el,
         { width: "0%" },
         { width: `${toPercent}%`, duration: 0.8, ease: "power2.out" },
-    );
-}
-
-// Kleiner Hover-/Klick-"Bounce" für einzelne Elemente per ref.
-export function bounce(el) {
-    if (!el || prefersReducedMotion()) return;
-    gsap.fromTo(
-        el,
-        { scale: 0.92 },
-        { scale: 1, duration: 0.4, ease: "elastic.out(1, 0.5)" },
     );
 }

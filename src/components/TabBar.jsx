@@ -44,9 +44,8 @@ function TabBar() {
     return (
         <nav
             aria-label="Hauptnavigation"
-            className="fixed bottom-0 left-1/2 z-40 flex w-full max-w-[1000px] -translate-x-1/2
-                justify-evenly gap-2 rounded-t-[22px] bg-surface px-4 py-3
-                shadow-[0_-8px_28px_var(--shadow)]"
+            className="co-tabbar fixed bottom-0 left-1/2 z-40 flex w-full max-w-[1000px] -translate-x-1/2
+                justify-evenly gap-2 rounded-t-[22px] px-4 py-3"
         >
             {TABS.map((tab) => {
                 const Icon = tab.icon;
@@ -59,10 +58,10 @@ function TabBar() {
                         aria-current={isActive ? "page" : undefined}
                         title={tab.label}
                         className={`flex flex-1 flex-col items-center gap-1 rounded-2xl px-1.5 py-2
-                            text-xs font-semibold transition
+                            text-xs font-semibold transition duration-200
                             ${isActive
-                                ? "bg-accent/10 text-accent"
-                                : "text-soft hover:-translate-y-px hover:text-accent"}`}
+                                ? "bg-accent/12 text-accent shadow-[0_6px_16px_-8px_var(--accent)]"
+                                : "text-soft hover:-translate-y-px hover:bg-accent/[0.06] hover:text-accent"}`}
                     >
                         <span className="flex h-6 w-6 items-center justify-center [&_svg]:h-6 [&_svg]:w-6">
                             <Icon />

@@ -13,7 +13,8 @@
     --bg-page: hsl(220 30% 97%);
     --bg-gradient: linear-gradient(180deg, #ffffff 0%, #f4f4f4 100%);
     --surface: #ffffff;
-    --surface-glass: rgba(255, 255, 255, 0.92);
+    --surface-glass: hsla(0, 0%, 100%, 0.72);
+    --glass-edge: hsla(0, 0%, 100%, 0.9);
     --surface-2: hsl(231 100% 99%);
     --surface-3: hsl(220 16% 92%);
     --text: hsl(220 18% 15%);
@@ -31,7 +32,8 @@
     --bg-page: hsl(222 24% 10%);
     --bg-gradient: linear-gradient(180deg, hsl(222 24% 11%) 0%, hsl(222 26% 8%) 100%);
     --surface: hsl(222 20% 15%);
-    --surface-glass: hsla(222, 20%, 15%, 0.92);
+    --surface-glass: hsla(222, 22%, 16%, 0.68);
+    --glass-edge: hsla(220, 20%, 92%, 0.12);
     --surface-2: hsl(222 20% 18%);
     --surface-3: hsl(222 16% 22%);
     --text: hsl(220 20% 92%);
@@ -85,6 +87,21 @@
         background: var(--bg-gradient);
     }
 
+    /* Klickbare Elemente bekommen global den Zeigefinger-Cursor
+       (native <button> zeigen sonst nur den normalen Pfeil). */
+    button,
+    [role="button"],
+    [role="switch"],
+    label[for],
+    summary {
+        cursor: pointer;
+    }
+
+    button:disabled,
+    [aria-disabled="true"] {
+        cursor: not-allowed;
+    }
+
     button {
         transition: background-color 0.2s ease, color 0.2s ease,
             transform 0.2s ease, box-shadow 0.2s ease;
@@ -102,6 +119,18 @@
 @layer components {
     .co-card {
         @apply rounded-2xl bg-surface p-6 shadow-[0_8px_22px_var(--shadow)];
+    }
+
+    /* Kopf- und Fußleiste: gefrostetes Glas mit feiner Lichtkante + weichem
+       Schatten. Rein visuell – Größen/Positionen kommen weiter aus dem Markup. */
+    .co-header {
+        @apply border border-line-soft/60 bg-glass backdrop-blur-xl
+            shadow-[inset_0_1px_0_var(--glass-edge),0_14px_34px_-16px_var(--shadow)];
+    }
+
+    .co-tabbar {
+        @apply border-t border-line-soft/60 bg-glass backdrop-blur-xl
+            shadow-[inset_0_1px_0_var(--glass-edge),0_-14px_34px_-16px_var(--shadow)];
     }
 
     .co-btn-primary {
@@ -128,22 +157,19 @@
 /* =============================================================
    Keyframes für dezente, rein visuelle Effekte
    ============================================================= */
-@keyframes co-float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-6px); }
+/* Pulsierender "Beacon"-Ring – markiert das aktuelle Level im Lernpfad.
+   Nutzt box-shadow (kein transform) -> kein Konflikt mit den Reveal-Animationen. */
+@keyframes co-glow {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); }
+    70%, 100% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--accent) 0%, transparent); }
 }
 
-@keyframes co-pulse-soft {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.65; }
-}
-
-.co-animate-float {
-    animation: co-float 4s ease-in-out infinite;
+.co-animate-glow {
+    animation: co-glow 2.2s ease-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .co-animate-float {
+    .co-animate-glow {
         animation: none;
     }
 }

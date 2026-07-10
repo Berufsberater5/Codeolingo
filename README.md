@@ -67,4 +67,8 @@ Die komplette App ist dann unter **http://localhost:3001** erreichbar
 
 - `POST /api/generate-task` – erzeugt eine neue Aufgabe
 - `POST /api/evaluate-code` – bewertet den Code des Nutzers
+- `POST /api/hint` – gibt einen (progressiven) Tipp zur Aufgabe
+- `POST /api/explain-topic` – kurze Einführung zu einem Thema
+- `POST /api/check-language` – prüft eine Sprache + besondere Themen
+- `POST /api/suggest-topics` – schlägt weitere Themen zu einer Sprache vor
 - `GET  /api/health` – einfacher Status-Check
