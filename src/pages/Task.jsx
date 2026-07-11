@@ -291,7 +291,7 @@ function Task() {
     const unlocked = practiceTask ? true : (selectedLevel ? isLevelUnlocked(topic, selectedLevel) : false);
 
     return (
-        <div ref={scope} className="flex min-h-screen items-start justify-center bg-page px-4 pb-12 pt-8">
+        <div ref={scope} className="flex min-h-screen items-start justify-center px-4 pb-12 pt-8">
             <div data-reveal className="w-full max-w-[720px] overflow-hidden rounded-[22px] bg-surface shadow-[0_12px_28px_var(--shadow)]">
                 <header className="flex items-center gap-3.5 border-b border-line-soft px-[22px] py-4">
                     <span className="whitespace-nowrap text-sm font-semibold text-muted">Fortschritt</span>

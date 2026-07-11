@@ -8,13 +8,17 @@ function NotFoundPage() {
 
     return (
         <div ref={scope} className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 py-8 text-center">
-            <h1 data-reveal className="m-0 text-[clamp(2rem,4vw,3rem)] font-extrabold text-ink-strong">
-                404 - Not Found
+            <div data-reveal className="font-mono text-[clamp(3.5rem,12vw,6rem)] font-extrabold leading-none text-accent">
+                404
+            </div>
+            <h1 data-reveal className="m-0 text-[clamp(1.5rem,4vw,2.2rem)] font-extrabold text-ink-strong">
+                Seite nicht gefunden
             </h1>
-            <p data-reveal className="m-0 max-w-[520px] text-[1.05rem] text-muted">
-                The page you are looking for does not exist.
+            <p data-reveal className="m-0 max-w-[520px] text-[1.05rem] leading-relaxed text-muted">
+                Diese Seite gibt es nicht – vielleicht ein Tippfehler im Pfad?
+                Kein Problem, zurück ins Menü und weiter im Code. 🚀
             </p>
-            <button data-reveal className="co-btn-primary h-[60px] w-[220px] text-[1.2rem]" onClick={() => navigate('/')}>
+            <button data-reveal className="co-btn-primary mt-2 text-[1.1rem]" onClick={() => navigate('/')}>
                 Zurück zur Startseite
             </button>
         </div>
