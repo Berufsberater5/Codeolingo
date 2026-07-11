@@ -16,12 +16,13 @@
 // Die JSON-Schemas (Struktur der KI-ANTWORT) liegen bewusst weiterhin in
 // index.js bei den jeweiligen Endpunkten – hier geht es nur um die Prompts.
 
-import { getExamplesForTopic, difficultyForLevel, BASE_TOPICS } from "../src/data/exampleTasks.js";
+import { getRandomExamplesForLevel, difficultyForLevel, BASE_TOPICS } from "../src/data/exampleTasks.js";
 
-// Baut den Beispiel-Text, der der KI bei der Aufgaben-Generierung mitgegeben
-// wird (aus den Beispielaufgaben in src/data/exampleTasks.js).
-function buildExamplesText(topic) {
-    const examples = getExamplesForTopic(topic);
+// Baut den Beispiel-Text für die KI: einige ZUFÄLLIGE Beispiele passend zur
+// Difficulty des Levels (aus src/data/examples/*). So bleibt der Prompt
+// fokussiert und die Vorbilder wechseln bei jeder Generierung.
+function buildExamplesText(topic, level, count = 4) {
+    const examples = getRandomExamplesForLevel(topic, level, count);
     if (examples.length === 0) return "(Keine Beispiele für dieses Thema vorhanden.)";
     return examples
         .map(
@@ -42,18 +43,18 @@ function difficultyText(minD, maxD) {
 //   0 -> kleiner Denkanstoß, 1 -> konkreter Ansatz, 2 -> komplette Lösung.
 const HINT_INSTRUCTIONS = [
     "Gib nur EINEN kleinen, dezenten Denkanstoß in ein bis zwei Sätzen. " +
-        "Verrate die Lösung NICHT und schreibe keinen Lösungscode.",
+    "Verrate die Lösung NICHT und schreibe keinen Lösungscode.",
     "Gib einen konkreteren Tipp: Nenne den passenden Ansatz oder die relevante " +
-        "Syntax/Funktion, aber schreibe den vollständigen Lösungscode NICHT aus.",
+    "Syntax/Funktion, aber schreibe den vollständigen Lösungscode NICHT aus.",
     "Der Nutzer kommt nicht weiter. Erkläre die Lösung verständlich Schritt für " +
-        "Schritt und zeige den vollständigen Beispiel-Code (in einem Code-Block).",
+    "Schritt und zeige den vollständigen Beispiel-Code (in einem Code-Block).",
 ];
 
 export const prompts = {
     //  1. Aufgabe generieren
     generateTask({ topic, level, language = "JavaScript" }) {
         const [minD, maxD] = difficultyForLevel(level);
-        const examplesText = buildExamplesText(topic);
+        const examplesText = buildExamplesText(topic, level);
 
         return {
             system:
@@ -69,7 +70,7 @@ export const prompts = {
                 `Anforderungen:\n` +
                 `- Die Aufgabe soll zum Thema und zur Schwierigkeit passen.\n` +
                 `- Sie soll mit wenigen Zeilen Code lösbar sein.\n` +
-                `- Bitte verrate die Lösung nicht in der Aufgabenstellung\n` +
+                `- Bitte verrate die Lösung nicht in der Aufgabenstellung, bspw in Form eines Beispiels\n` +
                 `- Formuliere sie eindeutig, sodass klar ist, was zu tun ist.`,
         };
     },
@@ -80,7 +81,7 @@ export const prompts = {
     //  zusammengesetzte Code ganz normal über evaluateCode.
     generateGapTask({ topic, level, language = "JavaScript" }) {
         const [minD, maxD] = difficultyForLevel(level);
-        const examplesText = buildExamplesText(topic);
+        const examplesText = buildExamplesText(topic, level);
 
         // Je höher das Level, desto größer dürfen (und sollen) die Lücken sein.
         const blockSizeHint =
@@ -88,11 +89,11 @@ export const prompts = {
                 ? `Die Lücken sind einzelne Elemente (Schlüsselwort, Operator, Name oder Wert).`
                 : maxD <= 7
                     ? `Mische kleine Lücken (Schlüsselwort/Operator/Name) mit mindestens EINER ` +
-                        `größeren Lücke, die einen ganzen Ausdruck oder eine komplette Codezeile ` +
-                        `umfasst (z. B. "return a + b;" oder "i < n").`
+                    `größeren Lücke, die einen ganzen Ausdruck oder eine komplette Codezeile ` +
+                    `umfasst (z. B. "return a + b;" oder "i < n").`
                     : `Die Lücken sollen überwiegend GANZE Ausdrücke oder komplette Codezeilen sein ` +
-                        `(z. B. "for (let i = 0; i < n; i++) {" oder "return summe;"), sodass der ` +
-                        `Nutzer echte Code-Blöcke zusammensetzt.`;
+                    `(z. B. "for (let i = 0; i < n; i++) {" oder "return summe;"), sodass der ` +
+                    `Nutzer echte Code-Blöcke zusammensetzt.`;
 
         return {
             system:
@@ -135,7 +136,7 @@ export const prompts = {
     //  Der Nutzer korrigiert ihn; geprüft wird ganz normal über evaluateCode.
     generateErrorTask({ topic, level, language = "JavaScript" }) {
         const [minD, maxD] = difficultyForLevel(level);
-        const examplesText = buildExamplesText(topic);
+        const examplesText = buildExamplesText(topic, level);
 
         return {
             system:
