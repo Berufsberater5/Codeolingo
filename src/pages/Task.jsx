@@ -2,15 +2,22 @@ import { useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import Editor from "@/components/CodeEditor.jsx";
-import { generateTask, evaluateCode, getHint, explainTopic } from "@/api/openai.js";
+import GapExercise from "@/components/GapExercise.jsx";
+import {
+    generateTask,
+    generateGapTask,
+    generateErrorTask,
+    evaluateCode,
+    getHint,
+    explainTopic,
+} from "@/api/openai.js";
 import { isLevelUnlocked, markLevelCompleted, addXp, getLevelInfo } from "@/utils/progress.js";
 import { addPracticeTask, removePracticeTask } from "@/utils/practice.js";
 import { recordActivity } from "@/utils/streak.js";
 import { getLanguage, getCachedIntro, setCachedIntro } from "@/utils/settings.js";
 import { getHardcodedIntro } from "@/data/topicIntros.js";
+import { LEVELS, typeForLevel } from "@/data/exampleTasks.js";
 import { useReveal, popIn, fireConfetti } from "@/lib/animations.js";
-
-const LEVELS = [1, 2, 3, 4, 5];
 
 function Task() {
     const location = useLocation();
@@ -25,6 +32,11 @@ function Task() {
     const topic = practiceTask?.topic ?? location.state?.topic ?? "Variablen";
 
     const [selectedLevel, setSelectedLevel] = useState(practiceTask?.level ?? location.state?.level ?? null);
+
+    // Art der aktuellen Aufgabe (standard | gap | error). Im Übungsmodus aus
+    // der gespeicherten Aufgabe, sonst aus der Level-Zuordnung des Themas.
+    const levelType = practiceTask ? (practiceTask.type ?? "standard") : typeForLevel(selectedLevel);
+
     const [task, setTask] = useState(null);
     const [code, setCode] = useState("");
 
@@ -77,8 +89,15 @@ function Task() {
         setLeveledUp(null);
 
         if (practiceTask) {
-            setTask({ task: practiceTask.task });
-            setCode("");
+            // Übungsmodus: gespeicherte Aufgabe direkt aufbauen. Bei einer
+            // Fehler-Aufgabe wird der fehlerhafte Code wieder in den Editor
+            // gelegt, bei einer Lückentext-Aufgabe Vorlage + Bausteine.
+            setTask({
+                task: practiceTask.task,
+                code: practiceTask.code ?? "",
+                blocks: practiceTask.blocks ?? [],
+            });
+            setCode(practiceTask.type === "error" ? (practiceTask.code ?? "") : "");
             setError(null);
             setLoadingTask(false);
             /* eslint-enable react-hooks/set-state-in-effect */
@@ -94,9 +113,20 @@ function Task() {
         setTask(null);
         setCode("");
 
-        generateTask({ topic, level: selectedLevel, language })
+        // Je nach Leveltyp die passende Aufgabe von der KI holen.
+        const generate =
+            levelType === "gap"
+                ? generateGapTask
+                : levelType === "error"
+                    ? generateErrorTask
+                    : generateTask;
+
+        generate({ topic, level: selectedLevel, language })
             .then((generated) => {
-                if (!ignore) setTask(generated);
+                if (ignore) return;
+                setTask(generated);
+                // Fehler-Aufgabe: fehlerhaften Code direkt in den Editor legen.
+                if (levelType === "error") setCode(generated.code ?? "");
             })
             .catch((err) => {
                 if (ignore) return;
@@ -110,7 +140,7 @@ function Task() {
         return () => {
             ignore = true;
         };
-    }, [selectedLevel, topic, language, practiceTask, reloadKey]);
+    }, [selectedLevel, topic, language, practiceTask, reloadKey, levelType]);
 
     // #7: Einführung { text, example } zum Thema laden (nur im normalen Modus).
     //   - Grundthema mit hartcodiertem Beispiel für die Sprache -> sofort.
@@ -186,7 +216,17 @@ function Task() {
                     markLevelCompleted(topic, selectedLevel);
                 }
             } else if (isFirstAttempt && !practiceTask) {
-                addPracticeTask({ topic, level: selectedLevel, language, task: task.task });
+                addPracticeTask({
+                    topic,
+                    level: selectedLevel,
+                    language,
+                    task: task.task,
+                    type: levelType,
+                    // Ausgangs-Code für die Wiederholung: Lücken-Vorlage bzw.
+                    // fehlerhafter Code; bei Standard-Aufgaben nichts.
+                    code: levelType === "standard" ? "" : (task.code ?? ""),
+                    blocks: levelType === "gap" ? (task.blocks ?? null) : null,
+                });
             }
             setResult(evaluation);
         } catch (err) {
@@ -331,10 +371,32 @@ function Task() {
                         </h1>
 
                         <div className="flex flex-col gap-2.5">
-                            <span className="text-[0.85rem] font-bold tracking-wide text-emerald-600">&lt;/&gt; Editor</span>
-                            <div className="overflow-hidden rounded-xl border border-line-soft">
-                                <Editor value={code} onChange={setCode} language={language} />
-                            </div>
+                            <span className="text-[0.85rem] font-bold tracking-wide text-emerald-600">
+                                {levelType === "gap"
+                                    ? "🧩 Lückentext · Bausteine einsetzen"
+                                    : levelType === "error"
+                                        ? "🐞 Fehler finden · Code korrigieren"
+                                        : "</> Editor"}
+                            </span>
+
+                            {levelType === "gap" ? (
+                                loadingTask || !task?.code ? (
+                                    <div className="rounded-xl border border-line-soft bg-surface-3 px-4 py-8 text-center text-soft">
+                                        Aufgabe wird geladen…
+                                    </div>
+                                ) : (
+                                    <GapExercise
+                                        key={`gap-${selectedLevel}-${reloadKey}-${practiceTask?.id ?? ""}`}
+                                        code={task.code}
+                                        blocks={task.blocks ?? []}
+                                        onAssemble={setCode}
+                                    />
+                                )
+                            ) : (
+                                <div className="overflow-hidden rounded-xl border border-line-soft">
+                                    <Editor value={code} onChange={setCode} language={language} />
+                                </div>
+                            )}
                         </div>
 
                         {/* Tipp / Lösung (#3) */}

@@ -16,6 +16,63 @@ export function generateTask({ topic, level, language = "JavaScript" }) {
     return askAI({ system, user, schemaName: "task", schema: schemas.task });
 }
 
+// Wandelt wörtliche "\n"/"\t"-Sequenzen in echte Zeilenumbrüche um.
+// Manche KI-Antworten liefern den Code in EINER Zeile mit wörtlichen
+// "\n" statt echten Umbrüchen. Nur dann umwandeln, wenn noch KEIN echter
+// Umbruch enthalten ist – so bleiben absichtliche \n in String-Literalen
+// (z. B. console.log("a\nb")) bei bereits mehrzeiligem Code unangetastet.
+function normalizeCode(code) {
+    if (typeof code !== "string") return code;
+    if (!code.includes("\n") && /\\[nt]/.test(code)) {
+        return code.replace(/\\r\\n|\\r|\\n/g, "\n").replace(/\\t/g, "\t");
+    }
+    return code;
+}
+
+// Mischt ein Array (Fisher-Yates) – für die Reihenfolge der Bausteine.
+function shuffle(list) {
+    const arr = [...list];
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+}
+
+//  Lückentext-Aufgabe generieren (Leveltyp "gap")
+export async function generateGapTask({ topic, level, language = "JavaScript" }) {
+    const { system, user } = prompts.generateGapTask({ topic, level, language });
+    const result = await askAI({
+        system,
+        user,
+        schemaName: "gap_task",
+        schema: schemas.gapTask,
+    });
+    // Sicherheitsnetz: echte Zeilenumbrüche im Code, Bausteine als Strings
+    // (genau 4 Stück, gemischt).
+    result.code = normalizeCode(result.code);
+    result.solution = normalizeCode(result.solution);
+    let blocks = Array.isArray(result.blocks) ? result.blocks.map((b) => String(b)) : [];
+    blocks = shuffle(blocks).slice(0, 4);
+    result.blocks = blocks;
+    return result;
+}
+
+//  Fehlerfinden-Aufgabe generieren (Leveltyp "error")
+export async function generateErrorTask({ topic, level, language = "JavaScript" }) {
+    const { system, user } = prompts.generateErrorTask({ topic, level, language });
+    const result = await askAI({
+        system,
+        user,
+        schemaName: "error_task",
+        schema: schemas.errorTask,
+    });
+    // Sicherheitsnetz: echte Zeilenumbrüche im (fehlerhaften) Code + Lösung.
+    result.code = normalizeCode(result.code);
+    result.solution = normalizeCode(result.solution);
+    return result;
+}
+
 //  Code des Nutzers bewerten
 export function evaluateCode({ task, code, language = "JavaScript" }) {
     const { system, user } = prompts.evaluateCode({ task, code, language });

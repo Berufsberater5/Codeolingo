@@ -14,16 +14,15 @@
 //   - task:        Der Aufgabentext, den der Nutzer sieht
 //   - solution:    (optional) eine Beispiel-Lösung, hilft der KI beim Bewerten
 //
-// So werden die Schwierigkeitsgrade auf die 5 Level verteilt:
+// So werden die Schwierigkeitsgrade auf die 10 Level verteilt:
 //
-//   Level 1  ->  Schwierigkeit 1 - 2
-//   Level 2  ->  Schwierigkeit 3 - 4
-//   Level 3  ->  Schwierigkeit 5 - 6
-//   Level 4  ->  Schwierigkeit 7 - 8
-//   Level 5  ->  Schwierigkeit 9 - 10
+//   Level 1  ->  Schwierigkeit 1
+//   Level 2  ->  Schwierigkeit 2
+//   ...
+//   Level 10 ->  Schwierigkeit 10
 //
-// (Diese Zuordnung ist weiter unten als LEVEL_DIFFICULTY definiert und
-//  wird vom Backend genutzt.)
+// (Diese Zuordnung ist weiter unten über LEVEL_COUNT / difficultyForLevel
+//  definiert und wird vom Backend genutzt.)
 //
 // Die Themen hier sind die GRUNDLAGEN, die es in praktisch jeder
 // Programmiersprache gibt:
@@ -475,19 +474,49 @@ export function getExamplesForTopic(topic) {
         .sort((a, b) => a.difficulty - b.difficulty);
 }
 
-// Zuordnung: Level (1-5) -> Bereich der Schwierigkeitsgrade (1-10).
-// Einzige Quelle für diese Zuordnung; das Backend importiert sie von hier.
-export const LEVEL_DIFFICULTY = {
-    1: [1, 2],
-    2: [3, 4],
-    3: [5, 6],
-    4: [7, 8],
-    5: [9, 10],
-};
+// =============================================================
+//  Anzahl der Level pro Thema
+// =============================================================
+// EINZIGE Stelle, an der die Level-Anzahl festgelegt wird. Frontend
+// (Home, Task) und Backend leiten alles hiervon ab – zum Ändern der
+// Level-Anzahl genügt es also, diese eine Zahl anzupassen.
+export const LEVEL_COUNT = 10;
+
+// Fertige Level-Liste [1, 2, …, LEVEL_COUNT] für die UI (Lernpfad etc.).
+export const LEVELS = Array.from({ length: LEVEL_COUNT }, (_, i) => i + 1);
 
 // Gibt den Schwierigkeitsbereich [min, max] für ein Level zurück.
+// Bei 10 Leveln und 10 Schwierigkeitsgraden entspricht Level = Schwierigkeit.
 export function difficultyForLevel(level) {
-    return LEVEL_DIFFICULTY[level] ?? [1, 2];
+    const n = Math.min(Math.max(Number(level) || 1, 1), LEVEL_COUNT);
+    return [n, n];
+}
+
+// =============================================================
+//  Leveltypen (Art der Aufgabe pro Level)
+// =============================================================
+// Jedes Level eines Themas hat einen Aufgaben-Typ:
+//   "standard" -> Aufgabe lesen und im Editor selbst Code schreiben
+//   "gap"      -> Lückentext: fertigen Code mit Lücken per Bausteinen füllen
+//   "error"    -> Fehler finden: fehlerhaften Code im Editor korrigieren
+// Die Verteilung sorgt für Abwechslung im Lernpfad. Zum Anpassen einfach
+// die Zuordnung ändern – Standard bleibt der Rückfall für unbekannte Level.
+export const LEVEL_TYPES = {
+    1: "standard",
+    2: "standard",
+    3: "gap",
+    4: "standard",
+    5: "error",
+    6: "standard",
+    7: "gap",
+    8: "standard",
+    9: "error",
+    10: "standard",
+};
+
+// Gibt den Aufgaben-Typ für ein Level zurück ("standard", "gap" oder "error").
+export function typeForLevel(level) {
+    return LEVEL_TYPES[level] ?? "standard";
 }
 
 // Die universellen Grundlagen-Themen (in praktisch jeder Sprache vorhanden).

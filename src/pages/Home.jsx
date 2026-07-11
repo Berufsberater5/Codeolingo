@@ -11,10 +11,10 @@ import {
     getCurrentTopic as getStoredTopic,
     setCurrentTopic as storeCurrentTopic,
 } from "@/utils/settings.js";
-import { BASE_TOPICS } from "@/data/exampleTasks.js";
+import { BASE_TOPICS, LEVELS } from "@/data/exampleTasks.js";
 import { useReveal, animateWidth } from "@/lib/animations.js";
 
-const levels = [1, 2, 3, 4, 5];
+const levels = LEVELS;
 const topics = BASE_TOPICS;
 
 function Home() {
