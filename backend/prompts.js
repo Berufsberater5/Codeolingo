@@ -155,7 +155,7 @@ export const prompts = {
                 `Ziel eindeutig, damit die korrigierte Lösung später bewertbar ist. Verrate NICHT, ` +
                 `wo der Fehler steckt.\n` +
                 `- "code": Kurzer ${language}-Code zum Thema mit 1 bis 2 eingebauten Fehlern ` +
-                `(z. B. falscher Operator, Tippfehler im Namen, falsche Bedingung, fehlendes Zeichen). ` +
+                `(z. B. falscher Operator, Tippfehler im Namen, falsche Bedingung, fehlendes Zeichen, fehlende variablen). ` +
                 `Der Code soll ansonsten realistisch und knapp sein. Nutze für Zeilenumbrüche ECHTE ` +
                 `Zeilenumbrüche (kein wörtliches \\n) und KEINE Markdown-Backticks.\n` +
                 `- "solution": Der vollständige, korrigierte und lauffähige Code.\n` +
