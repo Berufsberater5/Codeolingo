@@ -40,6 +40,9 @@ function GapExercise({ code, blocks, onAssemble }) {
     // fills[blankIndex] = Index des eingesetzten Bausteins (oder null).
     const [fills, setFills] = useState(() => Array(blankCount).fill(null));
 
+    // Zuletzt gefüllte Lücke -> kurzer "Einrast"-Effekt (siehe co-animate-snap).
+    const [snapIdx, setSnapIdx] = useState(null);
+
     // Setzt aus den aktuellen Belegungen den fertigen Code zusammen.
     // Solange nicht alle Lücken gefüllt sind: leerer String.
     function assemble(nextFills) {
@@ -63,6 +66,7 @@ function GapExercise({ code, blocks, onAssemble }) {
         const next = [...fills];
         next[target] = blockIdx;
         applyFills(next);
+        setSnapIdx(target); // Einrast-Effekt auf der neu gefüllten Lücke
     }
 
     // Gefüllte Lücke anklicken -> wieder leeren (Baustein kommt zurück).
@@ -89,12 +93,14 @@ function GapExercise({ code, blocks, onAssemble }) {
                             key={i}
                             type="button"
                             onClick={() => clearBlank(p.blankIndex)}
+                            onAnimationEnd={() => setSnapIdx(null)}
                             title={isFilled ? "Lücke wieder leeren" : "Wähle einen Baustein unten"}
                             className={`mx-0.5 inline-flex min-w-[2.5rem] items-center justify-center rounded-md px-2
                                 py-0.5 align-middle font-mono text-[0.9rem] transition
+                                ${snapIdx === p.blankIndex ? "co-animate-snap" : ""}
                                 ${isFilled
                                     ? "cursor-pointer bg-emerald-500/25 text-emerald-200 ring-1 ring-emerald-400/50 hover:bg-emerald-500/35"
-                                    : "cursor-default border border-dashed border-sky-400/60 bg-sky-400/10 text-sky-300"}`}
+                                    : "cursor-default border border-dashed border-emerald-400/50 bg-emerald-400/10 text-emerald-300"}`}
                         >
                             {isFilled ? blocks[filledBlock] : "____"}
                         </button>
@@ -104,7 +110,7 @@ function GapExercise({ code, blocks, onAssemble }) {
 
             {/* Bausteine */}
             <div className="flex flex-col gap-2">
-                <span className="text-[0.8rem] font-bold uppercase tracking-wide text-sky-600">
+                <span className="text-[0.8rem] font-bold uppercase tracking-wide text-emerald-600">
                     Bausteine · klicke sie in die Lücken
                 </span>
                 <div className="flex flex-wrap gap-2.5">
@@ -117,10 +123,10 @@ function GapExercise({ code, blocks, onAssemble }) {
                                 disabled={used || allFilled}
                                 onClick={() => placeBlock(idx)}
                                 className={`cursor-pointer rounded-lg border px-3.5 py-2 font-mono text-[0.9rem] font-semibold
-                                    transition hover:-translate-y-px
+                                    transition hover:-translate-y-px active:translate-y-0 active:scale-[0.96]
                                     ${used
                                         ? "cursor-not-allowed border-line-soft bg-surface-3 text-soft opacity-50"
-                                        : "border-sky-300 bg-sky-500/10 text-sky-700 hover:border-sky-400 hover:bg-sky-500/20"}
+                                        : "border-emerald-300 bg-emerald-500/10 text-emerald-700 hover:border-emerald-400 hover:bg-emerald-500/20"}
                                     disabled:cursor-not-allowed disabled:hover:translate-y-0`}
                             >
                                 {block}

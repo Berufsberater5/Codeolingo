@@ -26,6 +26,8 @@
     --border: hsl(0 0% 66%);
     --border-soft: hsl(220 16% 88%);
     --shadow: rgba(15, 23, 42, 0.08);
+    --grid-line: rgba(15, 23, 42, 0.045);
+    --glow: color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
 :root[data-theme="dark"] {
@@ -45,6 +47,8 @@
     --border: hsl(222 14% 34%);
     --border-soft: hsl(222 14% 28%);
     --shadow: rgba(0, 0, 0, 0.55);
+    --grid-line: rgba(255, 255, 255, 0.035);
+    --glow: color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
 /* Farb-Utilities aus den Laufzeit-Variablen ableiten ("inline" =>
@@ -84,7 +88,28 @@
         min-height: 100vh;
         font-family: Inter, Arial, Helvetica, sans-serif;
         color: var(--text);
-        background: var(--bg-gradient);
+        /* Grundverlauf + weicher Akzent-Glow oben (gibt der Seite Tiefe, ohne
+           von den Inhalten abzulenken). Fixiert, damit er beim Scrollen ruht. */
+        background:
+            radial-gradient(1100px 560px at 50% -12%, var(--glow), transparent 70%),
+            var(--bg-gradient);
+        background-attachment: fixed;
+    }
+
+    /* Feines, nach unten ausgeblendetes Raster als dezente Struktur-Ebene.
+       Liegt hinter allen Inhalten (z-index: -1) und ist nicht klickbar. */
+    body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background-image:
+            linear-gradient(var(--grid-line) 1px, transparent 1px),
+            linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+        background-size: 46px 46px;
+        -webkit-mask-image: radial-gradient(ellipse 78% 58% at 50% -4%, #000 0%, transparent 72%);
+        mask-image: radial-gradient(ellipse 78% 58% at 50% -4%, #000 0%, transparent 72%);
     }
 
     /* Klickbare Elemente bekommen global den Zeigefinger-Cursor
@@ -118,7 +143,8 @@
    ============================================================= */
 @layer components {
     .co-card {
-        @apply rounded-2xl bg-surface p-6 shadow-[0_8px_22px_var(--shadow)];
+        @apply rounded-2xl border border-line-soft/60 bg-surface p-6
+            shadow-[0_1px_2px_var(--shadow),0_12px_30px_-10px_var(--shadow)];
     }
 
     /* Kopf- und Fußleiste: gefrostetes Glas mit feiner Lichtkante + weichem
@@ -136,12 +162,13 @@
     .co-btn-primary {
         @apply cursor-pointer rounded-full bg-accent px-6 py-3 font-bold text-white transition
             hover:-translate-y-0.5 hover:bg-accent-strong hover:shadow-[0_12px_24px_rgba(66,103,255,0.28)]
+            active:translate-y-0 active:scale-[0.97] active:shadow-none
             disabled:cursor-not-allowed disabled:opacity-60;
     }
 
     .co-btn-ghost {
         @apply cursor-pointer rounded-xl bg-surface-3 px-[18px] py-2.5 font-bold text-muted transition
-            hover:text-ink disabled:cursor-not-allowed disabled:opacity-60;
+            hover:text-ink active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60;
     }
 
     .co-chip {
@@ -151,6 +178,19 @@
     .co-input {
         @apply w-full rounded-xl border border-line-soft bg-surface-2 px-3 py-2.5
             text-ink outline-none transition focus:border-accent;
+    }
+
+    /* Platzhalter mit sanftem Schimmer, während Inhalte (Aufgaben) laden. */
+    .co-skeleton {
+        @apply rounded-lg;
+        background: linear-gradient(
+            100deg,
+            var(--surface-3) 30%,
+            color-mix(in srgb, var(--surface-3) 45%, var(--surface)) 50%,
+            var(--surface-3) 70%
+        );
+        background-size: 200% 100%;
+        animation: co-shimmer 1.4s ease-in-out infinite;
     }
 }
 
@@ -168,8 +208,33 @@
     animation: co-glow 2.2s ease-out infinite;
 }
 
+/* Schimmer-Bewegung für die Skeleton-Platzhalter. */
+@keyframes co-shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+/* Kurzer "Einrast"-Effekt, wenn ein Baustein in eine Lücke gesetzt wird. */
+@keyframes co-snap {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.18); }
+    100% { transform: scale(1); }
+}
+
+.co-animate-snap {
+    animation: co-snap 0.28s ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .co-animate-glow {
+        animation: none;
+    }
+
+    .co-skeleton {
+        animation: none;
+    }
+
+    .co-animate-snap {
         animation: none;
     }
 }

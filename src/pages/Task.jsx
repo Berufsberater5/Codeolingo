@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import Editor from "@/components/CodeEditor.jsx";
@@ -11,13 +11,13 @@ import {
     getHint,
     explainTopic,
 } from "@/api/openai.js";
-import { isLevelUnlocked, markLevelCompleted, addXp, getLevelInfo } from "@/utils/progress.js";
+import { isLevelUnlocked, markLevelCompleted, addXp, getLevelInfo, XP_PER_TASK } from "@/utils/progress.js";
 import { addPracticeTask, removePracticeTask } from "@/utils/practice.js";
 import { recordActivity } from "@/utils/streak.js";
 import { getLanguage, getCachedIntro, setCachedIntro } from "@/utils/settings.js";
 import { getHardcodedIntro } from "@/data/topicIntros.js";
 import { LEVELS, typeForLevel } from "@/data/exampleTasks.js";
-import { useReveal, popIn, fireConfetti } from "@/lib/animations.js";
+import { useReveal, popModal, countUp, fireConfetti } from "@/lib/animations.js";
 
 function Task() {
     const location = useLocation();
@@ -70,12 +70,19 @@ function Task() {
 
     const scope = useReveal();
     const modalRef = useRef(null);
+    // Zähl-Element für den XP-Zuwachs im Popup (wird von 0 hochgezählt).
+    const xpCountRef = useRef(null);
 
-    // Popup dezent "aufploppen" lassen, sobald ein Ergebnis vorliegt.
-    // Bei einem Level-Aufstieg zusätzlich Konfetti regnen lassen (#14).
-    useEffect(() => {
+    // Popup inszenieren, sobald ein Ergebnis vorliegt: Karte ploppt auf, das
+    // Erfolgs-/Fehler-Icon wird gezeichnet, Inhalte erscheinen gestaffelt.
+    // Bei richtiger Lösung den XP-Zuwachs hochzählen, bei Level-Up zusätzlich
+    // Konfetti regnen lassen (#14).
+    // useLayoutEffect: Startzustand (data-pop/data-draw ausgeblendet) VOR dem
+    // ersten Paint setzen -> kein kurzes Aufblitzen des fertigen Popups.
+    useLayoutEffect(() => {
         if (!result) return;
-        popIn(modalRef.current);
+        popModal(modalRef.current);
+        if (result.correct) countUp(xpCountRef.current, XP_PER_TASK);
         if (leveledUp) fireConfetti();
     }, [result, leveledUp]);
 
@@ -359,16 +366,24 @@ function Task() {
                             disabled={loadingIntro && !intro?.text}
                             className="self-center cursor-pointer rounded-full bg-emerald-600 px-14 py-3.5 text-[1.05rem]
                                 font-bold tracking-wide text-white transition hover:-translate-y-px hover:bg-emerald-700
-                                hover:shadow-[0_6px_18px_rgba(34,158,118,0.32)] disabled:cursor-not-allowed disabled:opacity-55"
+                                hover:shadow-[0_6px_18px_rgba(34,158,118,0.32)] active:translate-y-0 active:scale-[0.97]
+                                disabled:cursor-not-allowed disabled:opacity-55"
                         >
                             Los geht's ▶
                         </button>
                     </div>
                 ) : (
                     <div className="flex flex-col gap-6 px-7 pb-8 pt-[22px]">
-                        <h1 className="m-0 text-[1.7rem] font-extrabold leading-tight text-ink">
-                            {loadingTask ? "Aufgabe wird geladen…" : task?.task ?? "—"}
-                        </h1>
+                        {loadingTask ? (
+                            <div className="flex flex-col gap-2.5" aria-label="Aufgabe wird geladen">
+                                <div className="co-skeleton h-6 w-3/4" />
+                                <div className="co-skeleton h-6 w-1/2" />
+                            </div>
+                        ) : (
+                            <h1 className="m-0 text-[1.7rem] font-extrabold leading-tight text-ink">
+                                {task?.task ?? "—"}
+                            </h1>
+                        )}
 
                         <div className="flex flex-col gap-2.5">
                             <span className="text-[0.85rem] font-bold tracking-wide text-emerald-600">
@@ -379,10 +394,25 @@ function Task() {
                                         : "</> Editor"}
                             </span>
 
-                            {levelType === "gap" ? (
-                                loadingTask || !task?.code ? (
-                                    <div className="rounded-xl border border-line-soft bg-surface-3 px-4 py-8 text-center text-soft">
-                                        Aufgabe wird geladen…
+                            {loadingTask ? (
+                                <div
+                                    className="flex flex-col gap-3 rounded-xl border border-line-soft bg-surface-2 p-4"
+                                    aria-label="Aufgabe wird geladen"
+                                >
+                                    <div className="co-skeleton h-4 w-2/3" />
+                                    <div className="co-skeleton h-4 w-5/6" />
+                                    <div className="co-skeleton h-4 w-1/2" />
+                                    <div className="co-skeleton h-4 w-4/5" />
+                                </div>
+                            ) : levelType === "gap" ? (
+                                !task?.code ? (
+                                    <div
+                                        className="flex flex-col gap-3 rounded-xl border border-line-soft bg-surface-2 p-4"
+                                        aria-label="Aufgabe wird geladen"
+                                    >
+                                        <div className="co-skeleton h-4 w-2/3" />
+                                        <div className="co-skeleton h-4 w-5/6" />
+                                        <div className="co-skeleton h-4 w-1/2" />
                                     </div>
                                 ) : (
                                     <GapExercise
@@ -427,7 +457,7 @@ function Task() {
                                     title="Neue Aufgabe generieren"
                                     className="cursor-pointer rounded-full border border-line-soft bg-surface px-5 py-3 text-sm
                                         font-bold text-muted transition hover:-translate-y-px hover:border-emerald-400 hover:text-ink
-                                        disabled:cursor-not-allowed disabled:opacity-55"
+                                        active:translate-y-0 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-55"
                                 >
                                     🔄 Neue Aufgabe
                                 </button>
@@ -438,7 +468,8 @@ function Task() {
                                 disabled={loadingTask || checking || !code.trim()}
                                 className="cursor-pointer rounded-full bg-emerald-600 px-14 py-3.5 text-[1.05rem]
                                     font-bold tracking-wide text-white transition hover:-translate-y-px hover:bg-emerald-700
-                                    hover:shadow-[0_6px_18px_rgba(34,158,118,0.32)] disabled:cursor-not-allowed disabled:opacity-55"
+                                    hover:shadow-[0_6px_18px_rgba(34,158,118,0.32)] active:translate-y-0 active:scale-[0.97]
+                                    disabled:cursor-not-allowed disabled:opacity-55"
                             >
                                 {checking ? "Wird geprüft…" : "▶ Check"}
                             </button>
@@ -449,7 +480,7 @@ function Task() {
                                 title="Tipp zur Aufgabe anzeigen"
                                 className="cursor-pointer rounded-full border border-line-soft bg-surface px-5 py-3 text-sm
                                     font-bold text-sky-600 transition hover:-translate-y-px hover:border-sky-400
-                                    disabled:cursor-not-allowed disabled:opacity-55"
+                                    active:translate-y-0 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-55"
                             >
                                 {loadingHint
                                     ? "Tipp lädt…"
@@ -478,19 +509,54 @@ function Task() {
                             rounded-[20px] bg-surface px-7 pb-7 pt-8 text-center shadow-[0_20px_50px_rgba(15,23,42,0.35)]"
                         onClick={(e) => e.stopPropagation()}
                     >
+                        {/* Erfolgs-/Fehler-Icon: der Haken bzw. das Kreuz wird per
+                            SVG-Strich "gezeichnet" (siehe popModal / [data-draw]). */}
                         <div
-                            className={`flex h-[60px] w-[60px] items-center justify-center rounded-full text-[1.9rem] text-white
-                                ${result.correct ? "bg-emerald-500" : "bg-red-500"}`}
+                            data-pop
+                            className={`flex h-16 w-16 items-center justify-center rounded-full text-white
+                                ${result.correct
+                                    ? "bg-emerald-500 shadow-[0_10px_24px_-6px_rgba(16,185,129,0.7)]"
+                                    : "bg-red-500 shadow-[0_10px_24px_-6px_rgba(239,68,68,0.7)]"}`}
                         >
-                            {result.correct ? "✓" : "✕"}
+                            <svg
+                                viewBox="0 0 24 24"
+                                className="h-8 w-8"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="3"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                            >
+                                {result.correct ? (
+                                    <path data-draw pathLength="1" d="M5 12.5l4 4 10-10" />
+                                ) : (
+                                    <>
+                                        <path data-draw pathLength="1" d="M7 7l10 10" />
+                                        <path data-draw pathLength="1" d="M17 7L7 17" />
+                                    </>
+                                )}
+                            </svg>
                         </div>
-                        <h2 className={`m-0 text-[1.6rem] font-extrabold ${result.correct ? "text-emerald-600" : "text-red-500"}`}>
+
+                        <h2 data-pop className={`m-0 text-[1.6rem] font-extrabold ${result.correct ? "text-emerald-600" : "text-red-500"}`}>
                             {result.title ?? (result.correct ? "Richtig!" : "Noch nicht ganz")}
                         </h2>
+
+                        {/* XP-Zuwachs (zählt von 0 hoch) – nur bei richtiger Lösung. */}
+                        {result.correct && (
+                            <div data-pop className="flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-4 py-1.5">
+                                <span className="text-[1rem] leading-none">✨</span>
+                                <span className="text-sm font-extrabold text-emerald-600">
+                                    +<span ref={xpCountRef}>0</span>&nbsp;XP
+                                </span>
+                            </div>
+                        )}
 
                         {/* Level-Up-Banner (#14) */}
                         {leveledUp && (
                             <div
+                                data-pop
                                 className="flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-white
                                     shadow-[0_10px_24px_-6px_var(--accent)]"
                                 style={{ background: "linear-gradient(135deg, var(--accent), var(--accent-strong))" }}
@@ -502,17 +568,17 @@ function Task() {
                             </div>
                         )}
 
-                        <pre className="m-0 max-h-[38vh] w-full overflow-auto whitespace-pre-wrap break-words rounded-[10px]
+                        <pre data-pop className="m-0 max-h-[38vh] w-full overflow-auto whitespace-pre-wrap break-words rounded-[10px]
                             bg-page px-3.5 py-3 text-left font-mono text-[0.9rem] text-ink">
                             {code}
                         </pre>
 
                         {result.feedback && (
-                            <p className="m-0 text-[0.95rem] leading-relaxed text-muted">{result.feedback}</p>
+                            <p data-pop className="m-0 text-[0.95rem] leading-relaxed text-muted">{result.feedback}</p>
                         )}
 
                         {result.tips && (
-                            <div className="flex w-full gap-2.5 rounded-xl bg-emerald-500/10 px-4 py-3.5 text-left">
+                            <div data-pop className="flex w-full gap-2.5 rounded-xl bg-emerald-500/10 px-4 py-3.5 text-left">
                                 <span className="text-[1.1rem] leading-snug">💡</span>
                                 <div>
                                     <strong className="mb-0.5 block text-[0.9rem] text-emerald-700">Bereich für Tipps</strong>
@@ -522,9 +588,10 @@ function Task() {
                         )}
 
                         <button
+                            data-pop
                             onClick={handleContinue}
                             className="mt-1 cursor-pointer rounded-full bg-emerald-600 px-11 py-3 font-bold text-white
-                                transition hover:-translate-y-px hover:bg-emerald-700"
+                                transition hover:-translate-y-px hover:bg-emerald-700 active:translate-y-0 active:scale-[0.97]"
                         >
                             {result.correct ? "Weiter" : "Nochmal versuchen"}
                         </button>
