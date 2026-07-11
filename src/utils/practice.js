@@ -11,9 +11,13 @@
 //   {
 //     id:        eindeutige ID
 //     topic:     Thema
-//     level:     Level (1-5)
+//     level:     Level (1 bis LEVEL_COUNT)
 //     language:  Programmiersprache
 //     task:      der vollständige Aufgabentext
+//     type:      Leveltyp ("standard" | "gap" | "error")
+//     code:      Ausgangs-Code (bei "gap" die Vorlage mit Lücken,
+//                bei "error" der fehlerhafte Code; sonst leer)
+//     blocks:    Bausteine (nur bei "gap", sonst null)
 //     createdAt: Zeitstempel
 //   }
 
@@ -41,7 +45,15 @@ export function getPracticeTasks() {
 }
 
 // Fügt eine Aufgabe hinzu (verhindert Duplikate mit gleichem Text/Thema/Level).
-export function addPracticeTask({ topic, level, language, task }) {
+export function addPracticeTask({
+    topic,
+    level,
+    language,
+    task,
+    type = "standard",
+    code = "",
+    blocks = null,
+}) {
     const list = readAll();
     const exists = list.some(
         (t) => t.task === task && t.topic === topic && t.level === level,
@@ -54,6 +66,9 @@ export function addPracticeTask({ topic, level, language, task }) {
         level,
         language,
         task,
+        type,
+        code,
+        blocks,
         createdAt: Date.now(),
     });
     writeAll(list);

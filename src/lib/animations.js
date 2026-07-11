@@ -92,6 +92,61 @@ export function popIn(el) {
     );
 }
 
+// Inszeniert das Ergebnis-Popup: Karte ploppt auf, das Erfolgs-/Fehler-Icon
+// wird "gezeichnet" ([data-draw]-SVG-Pfade) und die Inhalte ([data-pop])
+// erscheinen gestaffelt von oben nach unten. So wirkt der Belohnungsmoment
+// lebendig statt statisch. SVG-Formen nutzen pathLength="1" -> die Länge muss
+// nicht gemessen werden, dashoffset läuft einfach von 1 auf 0.
+export function popModal(el) {
+    if (!el) return;
+
+    const draws = el.querySelectorAll("[data-draw]");
+    const pops = el.querySelectorAll("[data-pop]");
+
+    if (prefersReducedMotion()) {
+        gsap.set(el, { opacity: 1, scale: 1, y: 0 });
+        gsap.set(draws, { strokeDashoffset: 0 });
+        gsap.set(pops, { opacity: 1, y: 0 });
+        return;
+    }
+
+    gsap.set(draws, { strokeDasharray: 1, strokeDashoffset: 1 });
+
+    const tl = gsap.timeline();
+    tl.fromTo(
+        el,
+        { scale: 0.9, opacity: 0, y: 8 },
+        { scale: 1, opacity: 1, y: 0, duration: 0.35, ease: "back.out(1.7)" },
+    );
+    tl.to(draws, { strokeDashoffset: 0, duration: 0.45, ease: "power2.out", stagger: 0.18 }, 0.12);
+    tl.fromTo(
+        pops,
+        { y: 10, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.3, ease: "power2.out", stagger: 0.07 },
+        0.2,
+    );
+    return tl;
+}
+
+// Zählt den Textinhalt eines Elements animiert von 0 auf `to` hoch
+// (z. B. den XP-Zuwachs im Ergebnis-Popup).
+export function countUp(el, to, duration = 0.9) {
+    if (!el) return;
+    if (prefersReducedMotion()) {
+        el.textContent = String(to);
+        return;
+    }
+    const state = { value: 0 };
+    gsap.to(state, {
+        value: to,
+        duration,
+        ease: "power1.out",
+        onUpdate: () => {
+            el.textContent = String(Math.round(state.value));
+        },
+    });
+}
+
 // Kleiner Konfetti-Regen (z. B. beim Level-Up). Erzeugt kurzlebige Partikel
 // direkt im <body>, animiert sie mit GSAP und räumt sie danach wieder auf.
 export function fireConfetti({ count = 110 } = {}) {

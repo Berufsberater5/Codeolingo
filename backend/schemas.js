@@ -19,6 +19,59 @@ export const schemas = {
         required: ["task", "difficulty"],
     },
 
+    gapTask: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+            task: {
+                type: "string",
+                description: "Beschreibung, was das fertige Programm tun soll.",
+            },
+            code: {
+                type: "string",
+                description: "Vollständiger Code mit Lücken, markiert als [[1]], [[2]], …",
+            },
+            blocks: {
+                type: "array",
+                description: "Genau 4 Code-Bausteine (richtige Füllungen + Ablenker).",
+                items: { type: "string" },
+            },
+            solution: {
+                type: "string",
+                description: "Der vollständig korrekt ausgefüllte Code (ohne Lücken).",
+            },
+            difficulty: {
+                type: "integer",
+                description: "Gewählter Schwierigkeitsgrad von 1 bis 10.",
+            },
+        },
+        required: ["task", "code", "blocks", "solution", "difficulty"],
+    },
+
+    errorTask: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+            task: {
+                type: "string",
+                description: "Beschreibung des Ziels + Aufforderung, den Fehler zu beheben.",
+            },
+            code: {
+                type: "string",
+                description: "Fehlerhafter Code, der im Editor vorausgefüllt wird.",
+            },
+            solution: {
+                type: "string",
+                description: "Der korrigierte, lauffähige Code.",
+            },
+            difficulty: {
+                type: "integer",
+                description: "Gewählter Schwierigkeitsgrad von 1 bis 10.",
+            },
+        },
+        required: ["task", "code", "solution", "difficulty"],
+    },
+
     evaluation: {
         type: "object",
         additionalProperties: false,

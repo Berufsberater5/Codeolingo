@@ -11,11 +11,28 @@ import {
     getCurrentTopic as getStoredTopic,
     setCurrentTopic as storeCurrentTopic,
 } from "@/utils/settings.js";
-import { BASE_TOPICS } from "@/data/exampleTasks.js";
+import { BASE_TOPICS, LEVELS } from "@/data/exampleTasks.js";
 import { useReveal, animateWidth } from "@/lib/animations.js";
 
-const levels = [1, 2, 3, 4, 5];
+const levels = LEVELS;
 const topics = BASE_TOPICS;
+
+// --- Layout des geschwungenen Lernpfads (Snake, links <-> rechts) ---
+const NODE = 76;            // Durchmesser eines Level-Knotens (px)
+const V_GAP = 168;          // vertikaler Abstand zweier Knotenmittelpunkte
+const PATH_W = 288;         // feste Breite des Pfad-Bereichs (passt auf 320px-Screens)
+const CX = PATH_W / 2;      // horizontale Mitte
+const AMP = 74;             // seitlicher Ausschlag der Schlangenlinie
+const TOP = NODE / 2 + 10;  // Abstand oben bis zum ersten Knotenmittelpunkt
+
+// Mittelpunkt eines Knotens anhand seines Index im Pfad. sin() sorgt für das
+// sanfte Hin- und Herpendeln von links nach rechts.
+function nodeCenter(index) {
+    return {
+        x: CX + Math.sin(index * 0.9) * AMP,
+        y: TOP + index * V_GAP,
+    };
+}
 
 function Home() {
     const location = useLocation();
@@ -58,50 +75,42 @@ function Home() {
     return (
         <div ref={scope} className="flex min-h-screen flex-col items-center gap-6 px-4 pb-[120px]">
             <header
-                className="relative z-30 flex w-full max-w-[1000px] flex-wrap items-center justify-between gap-[18px]
+                className="relative z-30 mt-6 flex w-full max-w-[1000px] flex-wrap items-center justify-between gap-[18px]
                     co-header rounded-[22px] px-[22px] py-[18px]"
             >
                 <Link to={'/'} className="text-[clamp(1.5rem,3vw,2rem)] font-extrabold text-ink-strong">
                     Codeolingo <span className="text-accent">AI</span>
                 </Link>
-                <TopicDropdown
-                    label="Thema:"
-                    options={allTopics}
-                    value={currentTopic}
-                    placeholder="Thema wählen"
-                    onChange={handleTopicChange}
-                />
-            </header>
 
-            {/* ---------- Stats-Panel ---------- */}
-            <div data-reveal className="co-card w-full max-w-[760px]">
-                <div className="flex flex-wrap items-center gap-5">
+                {/* Kompakte Fortschritts-Anzeige (Level · Streak · XP) – bewusst
+                    oben in der Kopfleiste, damit die zentrale Spalte ganz dem
+                    Lernpfad gehört und die XP-Leiste nicht im Weg ist. */}
+                <div className="flex flex-wrap items-center gap-2.5">
                     <div
                         style={{ background: "linear-gradient(135deg, var(--accent), var(--accent-strong))" }}
-                        className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-2xl
-                            text-white shadow-[0_10px_24px_-6px_var(--accent)]"
+                        className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-white
+                            shadow-[0_6px_14px_-4px_var(--accent)]"
+                        title={`Level ${levelInfo.level}`}
                     >
-                        <span className="text-[0.6rem] font-bold uppercase tracking-wide opacity-85">Level</span>
-                        <span className="text-2xl font-extrabold leading-none">{levelInfo.level}</span>
+                        <span className="text-[0.6rem] font-bold uppercase tracking-wide opacity-85">Lv</span>
+                        <span className="text-sm font-extrabold leading-none">{levelInfo.level}</span>
                     </div>
 
-                    {/* Tages-Streak */}
                     <div
                         style={{ background: "linear-gradient(135deg, #fb923c, #ef4444)" }}
-                        className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-2xl
-                            text-white shadow-[0_10px_24px_-6px_rgba(239,68,68,0.6)]"
+                        className="flex items-center gap-1 rounded-full px-3 py-1.5 text-white
+                            shadow-[0_6px_14px_-4px_rgba(239,68,68,0.6)]"
                         title={streak > 0 ? `${streak} Tage in Folge aktiv` : "Löse heute eine Aufgabe, um deine Serie zu starten"}
                     >
-                        <span className="text-xl leading-none">🔥</span>
-                        <span className="mt-0.5 text-xl font-extrabold leading-none">{streak}</span>
+                        <span className="text-sm leading-none">🔥</span>
+                        <span className="text-sm font-extrabold leading-none">{streak}</span>
                     </div>
 
-                    <div className="min-w-[180px] flex-1">
-                        <div className="mb-1.5 flex justify-between text-sm font-semibold text-muted">
+                    <div className="min-w-[128px]" title={`${levelInfo.tasksDone} Aufgaben gelöst`}>
+                        <div className="mb-1 flex justify-between text-[0.68rem] font-semibold text-muted">
                             <span>{levelInfo.xpIntoLevel} / {levelInfo.xpForLevel} XP</span>
-                            <span>{levelInfo.tasksDone} Aufgaben gelöst</span>
                         </div>
-                        <div className="h-3 w-full overflow-hidden rounded-full bg-surface-3">
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-surface-3">
                             <div
                                 ref={xpRef}
                                 style={{
@@ -112,13 +121,16 @@ function Home() {
                             />
                         </div>
                     </div>
-
-                    <div className="flex flex-col items-end gap-1">
-                        <span className="co-chip bg-accent/15 text-accent-strong">{language}</span>
-                        <span className="text-xs font-semibold text-soft">{allTopics.length} Themen</span>
-                    </div>
                 </div>
-            </div>
+
+                <TopicDropdown
+                    label="Thema:"
+                    options={allTopics}
+                    value={currentTopic}
+                    placeholder="Thema wählen"
+                    onChange={handleTopicChange}
+                />
+            </header>
 
             {/* ---------- Lernpfad ---------- */}
             <div data-reveal className="w-full max-w-[760px]">
@@ -126,68 +138,101 @@ function Home() {
                 <p className="m-0 mt-1 text-muted">
                     Thema: <span className="font-bold text-accent-strong">{currentTopic}</span> · {language}
                 </p>
+                <p className="m-0 mt-0.5 text-sm font-semibold text-soft">
+                    {levelInfo.tasksDone} Aufgaben gelöst · {allTopics.length} Themen
+                </p>
             </div>
 
-            <ul className="m-0 flex w-full max-w-[440px] list-none flex-col gap-8 p-0">
-                {levels.map((level, index) => {
-                    const isDone = completed.includes(level);
-                    const unlocked = isLevelUnlocked(effectiveTopic, level);
-                    const state = isDone ? "done" : unlocked ? "current" : "locked";
-                    const side = index % 2 === 0 ? "left" : "right";
+            {(() => {
+                const centers = levels.map((_, i) => nodeCenter(i));
+                const height = TOP + (levels.length - 1) * V_GAP + NODE / 2 + 48;
+                const states = levels.map((level) =>
+                    completed.includes(level)
+                        ? "done"
+                        : isLevelUnlocked(effectiveTopic, level)
+                            ? "current"
+                            : "locked",
+                );
 
-                    const nodeClasses =
-                        state === "done"
-                            ? "border-transparent bg-accent text-white shadow-[0_10px_24px_-6px_var(--accent)] cursor-pointer hover:-translate-y-1"
-                            : state === "current"
-                                ? "border-accent bg-surface-2 text-accent shadow-[0_10px_24px_var(--shadow)] co-animate-glow cursor-pointer hover:-translate-y-1"
-                                : "border-line-soft bg-surface-3 text-soft cursor-not-allowed";
-
-                    const note =
-                        state === "done" ? "Geschafft ✓" : state === "current" ? "Jetzt dran!" : "Gesperrt";
-                    const noteColor =
-                        state === "done" ? "text-accent" : state === "current" ? "text-accent-strong" : "text-soft";
-
-                    const infoCard = (
-                        <div className="inline-block rounded-2xl border border-line-soft bg-surface px-3.5 py-2 shadow-[0_6px_16px_var(--shadow)]">
-                            <div className="text-sm font-extrabold text-ink">Level {level}</div>
-                            <div className={`text-xs font-semibold ${noteColor}`}>{note}</div>
-                        </div>
-                    );
-
-                    return (
-                        <li
-                            key={level}
-                            data-restagger
-                            className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-3"
+                return (
+                    <div className="relative" style={{ width: PATH_W, height }}>
+                        {/* Geschwungene Weg-Linie (SVG) hinter den Knoten. Jedes
+                            Segment leuchtet auf, sobald das folgende Level erreichbar
+                            ist – der schon "gegangene" Weg wird so sichtbar. */}
+                        <svg
+                            className="absolute inset-0"
+                            width={PATH_W}
+                            height={height}
+                            viewBox={`0 0 ${PATH_W} ${height}`}
+                            fill="none"
+                            aria-hidden="true"
                         >
-                            {/* Verbindungslinie zum vorherigen Level (Pfad-Spine) */}
-                            {index > 0 && (
-                                <span
-                                    aria-hidden="true"
-                                    className={`absolute left-1/2 -top-8 h-8 w-1.5 -translate-x-1/2 rounded-full
-                                        ${unlocked ? "bg-accent/50" : "border-l-2 border-dashed border-line-soft bg-transparent"}`}
-                                />
-                            )}
+                            {centers.slice(1).map((b, i) => {
+                                const a = centers[i];
+                                const my = (a.y + b.y) / 2;
+                                const d = `M ${a.x} ${a.y} C ${a.x} ${my}, ${b.x} ${my}, ${b.x} ${b.y}`;
+                                const lit = states[i + 1] !== "locked";
+                                return (
+                                    <path
+                                        key={i}
+                                        d={d}
+                                        stroke={lit ? "var(--accent)" : "var(--border-soft)"}
+                                        strokeOpacity={lit ? 0.6 : 1}
+                                        strokeWidth={lit ? 6 : 3}
+                                        strokeLinecap="round"
+                                        strokeDasharray={lit ? undefined : "1 11"}
+                                    />
+                                );
+                            })}
+                        </svg>
 
-                            {/* Info-Karte links (für Knoten auf der linken Seite) */}
-                            <div className="justify-self-end text-right">{side === "left" && infoCard}</div>
+                        {/* Level-Knoten + kleine Status-Pille darunter */}
+                        {levels.map((level, index) => {
+                            const state = states[index];
+                            const { x, y } = centers[index];
 
-                            {/* Level-Knoten */}
-                            <button
-                                disabled={!unlocked}
-                                onClick={() => navigate('/task', { state: { level, language, topic: effectiveTopic } })}
-                                className={`relative z-10 flex h-[88px] w-[88px] items-center justify-center rounded-full
-                                    border-2 text-2xl font-extrabold transition ${nodeClasses}`}
-                            >
-                                {state === "done" ? "✓" : state === "locked" ? "🔒" : level}
-                            </button>
+                            const nodeClasses =
+                                state === "done"
+                                    ? "border-transparent bg-accent text-white shadow-[0_10px_24px_-6px_var(--accent)] cursor-pointer hover:-translate-y-1"
+                                    : state === "current"
+                                        ? "border-accent bg-surface-2 text-accent shadow-[0_10px_24px_var(--shadow)] co-animate-glow cursor-pointer hover:-translate-y-1"
+                                        : "border-line-soft bg-surface-3 text-soft cursor-not-allowed";
 
-                            {/* Info-Karte rechts (für Knoten auf der rechten Seite) */}
-                            <div className="justify-self-start text-left">{side === "right" && infoCard}</div>
-                        </li>
-                    );
-                })}
-            </ul>
+                            const note =
+                                state === "done" ? "Geschafft ✓" : state === "current" ? "Jetzt dran!" : "Gesperrt";
+                            const noteColor =
+                                state === "done" ? "text-accent" : state === "current" ? "text-accent-strong" : "text-soft";
+
+                            return (
+                                <div key={level}>
+                                    <button
+                                        data-restagger
+                                        disabled={state === "locked"}
+                                        onClick={() =>
+                                            navigate('/task', { state: { level, language, topic: effectiveTopic } })
+                                        }
+                                        style={{ left: x - NODE / 2, top: y - NODE / 2, width: NODE, height: NODE }}
+                                        className={`absolute z-10 flex items-center justify-center rounded-full border-2
+                                            text-xl font-extrabold transition ${nodeClasses}`}
+                                    >
+                                        {state === "done" ? "✓" : state === "locked" ? "🔒" : level}
+                                    </button>
+
+                                    <span
+                                        style={{ left: x, top: y + NODE / 2 + 8 }}
+                                        className="pointer-events-none absolute z-10 flex -translate-x-1/2 items-baseline gap-1.5
+                                            whitespace-nowrap rounded-full border border-line-soft bg-surface px-2.5 py-1
+                                            shadow-[0_4px_12px_var(--shadow)]"
+                                    >
+                                        <span className="text-[0.72rem] font-extrabold text-ink">Level {level}</span>
+                                        <span className={`text-[0.68rem] font-semibold ${noteColor}`}>{note}</span>
+                                    </span>
+                                </div>
+                            );
+                        })}
+                    </div>
+                );
+            })()}
 
             <TabBar />
         </div>

@@ -9,6 +9,8 @@ import { Router } from "express";
 import { OPENAI_API_KEY } from "./config.js";
 import {
     generateTask,
+    generateGapTask,
+    generateErrorTask,
     evaluateCode,
     getHint,
     explainTopic,
@@ -29,6 +31,26 @@ router.post("/generate-task", async (req, res) => {
     } catch (err) {
         console.error("generate-task fehlgeschlagen:", err);
         res.status(500).json({ error: "Aufgabe konnte nicht generiert werden." });
+    }
+});
+
+router.post("/generate-gap-task", async (req, res) => {
+    try {
+        const { topic, level, language } = req.body ?? {};
+        res.json(await generateGapTask({ topic, level, language }));
+    } catch (err) {
+        console.error("generate-gap-task fehlgeschlagen:", err);
+        res.status(500).json({ error: "Lückentext-Aufgabe konnte nicht generiert werden." });
+    }
+});
+
+router.post("/generate-error-task", async (req, res) => {
+    try {
+        const { topic, level, language } = req.body ?? {};
+        res.json(await generateErrorTask({ topic, level, language }));
+    } catch (err) {
+        console.error("generate-error-task fehlgeschlagen:", err);
+        res.status(500).json({ error: "Fehlersuch-Aufgabe konnte nicht generiert werden." });
     }
 });
 

@@ -44,6 +44,18 @@ export async function generateTask({ topic, level, language = "JavaScript" }) {
     return postJson("/api/generate-task", { topic, level, language });
 }
 
+//  1b. Lückentext-Aufgabe generieren (Leveltyp "gap")
+// Liefert { task, code (mit [[n]]-Lücken), blocks: [4], solution, difficulty }.
+export async function generateGapTask({ topic, level, language = "JavaScript" }) {
+    return postJson("/api/generate-gap-task", { topic, level, language });
+}
+
+//  1c. Fehlerfinden-Aufgabe generieren (Leveltyp "error")
+// Liefert { task, code (fehlerhaft), solution, difficulty }.
+export async function generateErrorTask({ topic, level, language = "JavaScript" }) {
+    return postJson("/api/generate-error-task", { topic, level, language });
+}
+
 //  2. Code des Nutzers bewerten
 export async function evaluateCode({ task, code, language = "JavaScript" }) {
     return postJson("/api/evaluate-code", { task, code, language });
