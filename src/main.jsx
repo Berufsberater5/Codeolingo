@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
+import { Analytics } from '@vercel/analytics/react'
 
 import '@/global.css'
 import { applyTheme, getTheme } from '@/utils/settings.js'
@@ -49,5 +50,7 @@ applyTheme(getTheme());
 createRoot(document.getElementById('root')).render(
     <StrictMode>
       <RouterProvider router={router}/>
+      {/* Vercel Web Analytics – zählt Seitenaufrufe/Besucher (inkl. Routenwechsel der SPA). */}
+      <Analytics />
     </StrictMode>
 )
