@@ -63,6 +63,37 @@ npm run server   # Backend liefert dist/ + API aus
 Die komplette App ist dann unter **http://localhost:3001** erreichbar
 (API und Frontend über denselben Port, inkl. SPA-Routing).
 
+## Deployment auf Vercel
+
+Die App ist für Vercel vorbereitet: Das Frontend wird statisch ausgeliefert,
+das Express-Backend läuft als **Serverless Function** unter `/api`.
+
+Beteiligte Dateien:
+
+- `backend/app.js` – die reine Express-App (CORS, JSON, `/api`-Routen) **ohne**
+  `app.listen`. Wird lokal **und** auf Vercel genutzt.
+- `api/[...path].js` – Vercel-Function: exportiert `backend/app.js` als Handler
+  und fängt alle `/api/...`-Anfragen ab.
+- `vercel.json` – Vite-Build, SPA-Fallback (alles außer `/api` → `index.html`)
+  und ein Function-Timeout von 60 s (die KI-Aufrufe können etwas dauern).
+
+`backend/index.js` (lokaler Server mit `dist/`-Auslieferung) wird auf Vercel
+**nicht** verwendet.
+
+### Schritte
+
+1. Repository zu GitHub pushen (falls noch nicht geschehen).
+2. Auf [vercel.com](https://vercel.com) das Repo importieren. Vercel erkennt
+   Vite automatisch (Build `npm run build`, Output `dist`) – nichts anpassen.
+3. **Environment Variable setzen** unter *Settings → Environment Variables*:
+   - `OPENAI_API_KEY` = dein Key (Pflicht)
+   - `OPENAI_MODEL` = z. B. `gpt-5-nano` (optional)
+4. **Deploy** klicken. Nach dem Build ist die App unter der Vercel-URL
+   erreichbar; das Frontend spricht per `/api` automatisch dieselbe Domain an.
+
+> Hinweis: `PORT` wird auf Vercel ignoriert. Der Fortschritt der Nutzer liegt
+> im Browser (localStorage) – es wird keine Datenbank benötigt.
+
 ## Endpunkte des Backends
 
 - `POST /api/generate-task` – erzeugt eine neue Aufgabe
