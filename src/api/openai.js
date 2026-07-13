@@ -56,15 +56,15 @@ export async function generateErrorTask({ topic, level, language = "JavaScript" 
     return postJson("/api/generate-error-task", { topic, level, language });
 }
 
-//  2. Code des Nutzers bewerten
-export async function evaluateCode({ task, code, language = "JavaScript" }) {
-    return postJson("/api/evaluate-code", { task, code, language });
+//  2. Code des Nutzers bewerten (solution = optionale Referenzlösung)
+export async function evaluateCode({ task, code, language = "JavaScript", solution = "" }) {
+    return postJson("/api/evaluate-code", { task, code, language, solution });
 }
 
 //  3. Tipp zur Aufgabe holen (progressiv, je nach hintsUsed)
-// Liefert { hint, isSolution }.
-export async function getHint({ task, code = "", language = "JavaScript", hintsUsed = 0 }) {
-    return postJson("/api/hint", { task, code, language, hintsUsed });
+// Liefert { hint, isSolution }. solution = optionale Referenzlösung (Endstufe).
+export async function getHint({ task, code = "", language = "JavaScript", hintsUsed = 0, solution = "" }) {
+    return postJson("/api/hint", { task, code, language, hintsUsed, solution });
 }
 
 //  4. Kurze Einführung zu einem Thema holen (für nicht hartcodierte Themen)

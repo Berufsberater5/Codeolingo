@@ -6,7 +6,14 @@
 
 import { describe, it, expect } from "vitest";
 
-import { normalizeCode, shuffle, filterSuggestedTopics } from "./services.js";
+import {
+    normalizeCode,
+    shuffle,
+    filterSuggestedTopics,
+    countGapMarkers,
+    buildGapSolution,
+    buildGapBlocks,
+} from "./services.js";
 
 describe("normalizeCode", () => {
     it("wandelt literale \\n in echte Zeilenumbrüche, wenn der Code einzeilig ist", () => {
@@ -73,5 +80,54 @@ describe("filterSuggestedTopics", () => {
 
     it("trimmt und ignoriert leere Einträge", () => {
         expect(filterSuggestedTopics(["  Async  ", "  ", ""])).toEqual(["Async"]);
+    });
+});
+
+describe("countGapMarkers", () => {
+    it("zählt alle [[n]]-Marker", () => {
+        expect(countGapMarkers("for (let i = [[1]]; i <= 20; i [[2]]) {")).toBe(2);
+    });
+
+    it("ist 0 ohne Marker und bei Nicht-Strings", () => {
+        expect(countGapMarkers("kein Marker hier")).toBe(0);
+        expect(countGapMarkers(null)).toBe(0);
+    });
+});
+
+describe("buildGapSolution", () => {
+    it("ersetzt jeden Marker durch die passende Antwort", () => {
+        const code = "for (let i = [[1]]; i <= 20; i [[2]]) {\n  console.log(i);\n}";
+        const solution = buildGapSolution(code, ["2", "+= 2"]);
+        expect(solution).toBe("for (let i = 2; i <= 20; i += 2) {\n  console.log(i);\n}");
+        expect(solution).not.toContain("[[");
+    });
+
+    it("behandelt $-Zeichen in Antworten wörtlich (keine Regex-Ersetzungsmuster)", () => {
+        expect(buildGapSolution("x = [[1]]", ["`$${n}`"])).toBe("x = `$${n}`");
+    });
+
+    it("lässt Marker ohne passende Antwort einfach weg", () => {
+        expect(buildGapSolution("a[[1]]b[[2]]c", ["X"])).toBe("aXbc");
+    });
+});
+
+describe("buildGapBlocks", () => {
+    it("enthält immer alle Antworten plus Ablenker", () => {
+        const blocks = buildGapBlocks(["2", "+= 2"], ["1", "-= 2"]);
+        expect(blocks).toEqual(expect.arrayContaining(["2", "+= 2", "1", "-= 2"]));
+        expect(blocks).toHaveLength(4);
+    });
+
+    it("entfernt Ablenker, die einer Antwort entsprechen", () => {
+        const blocks = buildGapBlocks(["2", "+= 2"], ["2", "-= 2"]);
+        expect(blocks.filter((b) => b === "2")).toHaveLength(1);
+    });
+
+    it("begrenzt die Gesamtzahl, behält aber alle Antworten", () => {
+        const answers = ["a", "b", "c"];
+        const distractors = ["d", "e", "f", "g", "h"];
+        const blocks = buildGapBlocks(answers, distractors, 6);
+        expect(blocks).toHaveLength(6);
+        expect(blocks).toEqual(expect.arrayContaining(answers));
     });
 });

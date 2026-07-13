@@ -68,10 +68,19 @@ export const prompts = {
                 `Hier sind Beispielaufgaben zu diesem Thema (NICHT kopieren, nur als Orientierung nutzen):\n` +
                 `${examplesText}\n\n` +
                 `Anforderungen:\n` +
-                `- Die Aufgabe soll zum Thema und zur Schwierigkeit passen.\n` +
-                `- Sie soll mit wenigen Zeilen Code lösbar sein.\n` +
-                `- Bitte verrate die Lösung nicht in der Aufgabenstellung, bspw in Form eines Beispiels\n` +
-                `- Formuliere sie eindeutig, sodass klar ist, was zu tun ist.`,
+                `- Die Aufgabe muss das Konzept „${topic}" zwingend erfordern (ohne dieses Konzept nicht sinnvoll lösbar).\n` +
+                `- Sie muss eine EINDEUTIGE, überprüfbare Anforderung haben: Nenne konkrete Werte und die ` +
+                `erwartete Ausgabe bzw. das erwartete Ergebnis, damit die Lösung klar bewertbar ist.\n` +
+                `- Für Anfänger mit wenigen Zeilen lösbar. Keine externen Bibliotheken und keine Nutzereingabe ` +
+                `(kein input/prompt), außer das Thema verlangt es ausdrücklich.\n` +
+                `- Passe den Umfang an das Level an: Level 1-3 = ein Konzept/ein Schritt, 4-7 = Kombination, ` +
+                `8-10 = mehrere Schritte oder Randfälle.\n` +
+                `- Verrate die Lösung NICHT im Aufgabentext (auch nicht als Beispiel).\n\n` +
+                `Antwortfelder:\n` +
+                `- "task": die Aufgabenstellung, 1-3 Sätze, klar, ohne Begrüßung und ohne Markdown.\n` +
+                `- "solution": eine korrekte Beispiel-Lösung in ${language} (wird dem Nutzer NICHT gezeigt, ` +
+                `dient nur der späteren Bewertung).\n` +
+                `- "difficulty": der gewählte Schwierigkeitsgrad (Zahl von 1 bis 10).`,
         };
     },
 
@@ -106,28 +115,38 @@ export const prompts = {
                 `Level: ${level} (Schwierigkeitsgrad ${difficultyText(minD, maxD)} von 10).\n\n` +
                 `Beispielaufgaben zu diesem Thema (nur zur Orientierung, NICHT kopieren):\n` +
                 `${examplesText}\n\n` +
-                `So soll die Aufgabe aufgebaut sein:\n` +
+                `So baust du die Aufgabe auf:\n` +
                 `- "task": Kurze Beschreibung auf Deutsch, WAS das fertige Programm tun soll ` +
-                `(1-2 Sätze, klar und eindeutig, damit die Lösung später bewertbar ist).\n` +
-                `- "code": Vollständiger, korrekter ${language}-Code zum Thema, bei dem 2 bis 3 ` +
-                `zentrale Stellen durch Lücken ersetzt sind. Markiere die Lücken EXAKT mit ` +
-                `[[1]], [[2]], [[3]] – in genau der Reihenfolge, in der sie im Code vorkommen.\n` +
-                `  WICHTIG zur Auswahl der Lücken:\n` +
-                `  • Lasse die Lücken ABWECHSLUNGSREICH ausfallen. Lücke NICHT immer nur die ` +
-                `(Zahlen-)Werte aus! Blende bewusst auch mal ein Schlüsselwort (z. B. "let", ` +
-                `"const", "function", "return", "if", "for"), einen Operator (z. B. "=", "+", ` +
-                `"===", "<", "&&"), einen Variablen- oder Funktionsnamen aus.\n` +
+                `(1-2 Sätze, klar und eindeutig).\n` +
+                `- "code": Vollständiger, KORREKTER ${language}-Code zum Thema. Ersetze 2 bis 3 zentrale ` +
+                `Stellen durch Lücken, markiert EXAKT mit [[1]], [[2]], [[3]] – lückenlos nummeriert in ` +
+                `der Reihenfolge ihres Vorkommens.\n` +
+                `  • Lücke ABWECHSLUNGSREICH: nicht immer nur Zahlenwerte. Blende auch mal ein Schlüsselwort ` +
+                `(let, const, function, return, if, for), einen Operator (=, +, ===, <, +=, &&) oder einen Namen aus.\n` +
                 `  • ${blockSizeHint}\n` +
-                `  • Die Lücken sollen das Kernkonzept des Themas testen, nicht bloß beliebige Zeichen.\n` +
-                `- "blocks": GENAU 4 Code-Bausteine als Strings. Darin enthalten sind die ` +
-                `richtigen Füllungen für die Lücken PLUS plausible, aber falsche Ablenker (aus ` +
-                `derselben Kategorie wie die richtige Lösung, z. B. ein anderer Operator, wenn die ` +
-                `Lücke ein Operator ist), sodass es insgesamt 4 sind. Mische die Reihenfolge.\n` +
-                `- "solution": Der vollständige, korrekt ausgefüllte Code (ganz ohne [[...]]-Lücken).\n` +
+                `  • Die Lücken sollen das Kernkonzept des Themas testen, nicht beliebige Zeichen.\n` +
+                `- "answers": Ein Array mit der EXAKTEN Füllung JE Lücke, in derselben Reihenfolge ` +
+                `(answers[0] gehört in [[1]], answers[1] in [[2]], usw.). Genau so viele Einträge wie Lücken.\n` +
+                `- "distractors": 1 bis 3 plausible, aber FALSCHE Bausteine aus derselben Kategorie wie die ` +
+                `richtigen Füllungen (z. B. ein anderer Operator, wenn die Lücke ein Operator ist).\n` +
                 `- "difficulty": Der gewählte Schwierigkeitsgrad (Zahl von 1 bis 10).\n\n` +
-                `Wichtig: Der Code in "solution" muss exakt "code" entsprechen, nur mit eingesetzten ` +
-                `richtigen Bausteinen statt der Lücken. Verwende für Zeilenumbrüche im Code ECHTE ` +
-                `Zeilenumbrüche (kein wörtliches \\n) und KEINE Markdown-Backticks.`,
+                `WICHTIGE REGELN (sonst wird die Aufgabe unlösbar):\n` +
+                `• KEINE ÜBERLAPPUNG: Text, der zu einer Lücke gehört, darf nicht zusätzlich außerhalb der ` +
+                `Lücke im Code stehen. Falsch: "i [[1]] 2" mit answer "+=" (das 2 gehört mit in die Lücke). ` +
+                `Richtig: "i [[1]]" mit answer "+= 2".\n` +
+                `• Jeder Baustein (answer wie distractor) muss FÜR SICH ALLEIN an seine Stelle passen und darf ` +
+                `kein Schlüsselwort und keine Klammer wiederholen, die schon außerhalb der Lücke steht.\n` +
+                `• Setzt man die answers in code ein, muss korrekter, lauffähiger Code entstehen. Kein ` +
+                `distractor darf mit einer answer übereinstimmen.\n` +
+                `• Die answers müssen die Aufgabe INHALTLICH korrekt lösen – prüfe die Logik ` +
+                `(z. B. „größer als" → >, „kleiner als" → <, „gerade Zahlen" → Schritt += 2). Setze deine ` +
+                `Lösung gedanklich ein und überzeuge dich, dass sie das in "task" beschriebene Ergebnis liefert.\n\n` +
+                `Beispiel (nur als Muster für die Struktur):\n` +
+                `code:\nfor (let i = [[1]]; i <= 20; i [[2]]) {\n  console.log(i);\n}\n` +
+                `answers: ["2", "+= 2"]\n` +
+                `distractors: ["1", "-= 2"]\n\n` +
+                `Verwende für Zeilenumbrüche im Code ECHTE Zeilenumbrüche (kein wörtliches \\n) und KEINE ` +
+                `Markdown-Backticks.`,
         };
     },
 
@@ -150,41 +169,51 @@ export const prompts = {
                 `Beispielaufgaben zu diesem Thema (nur zur Orientierung, NICHT kopieren):\n` +
                 `${examplesText}\n\n` +
                 `So soll die Aufgabe aufgebaut sein:\n` +
-                `- "task": Kurze Beschreibung auf Deutsch, WAS der Code tun soll, plus die ` +
-                `Aufforderung, den/die Fehler zu finden und zu beheben (1-2 Sätze). Beschreibe das ` +
-                `Ziel eindeutig, damit die korrigierte Lösung später bewertbar ist. Verrate NICHT, ` +
-                `wo der Fehler steckt.\n` +
-                `- "code": Kurzer ${language}-Code zum Thema mit 1 bis 2 eingebauten Fehlern ` +
-                `(z. B. falscher Operator, Tippfehler im Namen, falsche Bedingung, fehlendes Zeichen, fehlende variablen). ` +
-                `Der Code soll ansonsten realistisch und knapp sein. Nutze für Zeilenumbrüche ECHTE ` +
-                `Zeilenumbrüche (kein wörtliches \\n) und KEINE Markdown-Backticks.\n` +
-                `- "solution": Der vollständige, korrigierte und lauffähige Code.\n` +
+                `- "task": Kurze Beschreibung auf Deutsch, WAS der Code tun soll (mit erwartetem Ergebnis/` +
+                `erwarteter Ausgabe), plus die Aufforderung, den/die Fehler zu finden und zu beheben ` +
+                `(1-2 Sätze). Verrate NICHT, wo der Fehler steckt.\n` +
+                `- "code": Kurzer ${language}-Code zum Thema mit 1 bis 2 eingebauten Fehlern. Der Code muss ` +
+                `TATSÄCHLICH fehlerhaft sein (Syntax-, Logik- oder Ausgabefehler) – nicht nur stilistisch. ` +
+                `Der Fehler soll das Konzept „${topic}" betreffen. Niedrige Level: 1 offensichtlicher Fehler; ` +
+                `hohe Level: eher ein subtiler Logikfehler. Nutze für Zeilenumbrüche ECHTE Zeilenumbrüche ` +
+                `(kein wörtliches \\n) und KEINE Markdown-Backticks.\n` +
+                `- "solution": Derselbe Code, nur mit behobenem/behobenen Fehler(n) – ansonsten identisch. ` +
+                `"solution" muss sich von "code" unterscheiden und lauffähig sein.\n` +
                 `- "difficulty": Der gewählte Schwierigkeitsgrad (Zahl von 1 bis 10).`,
         };
     },
 
     //  2. Code des Nutzers bewerten
-    evaluateCode({ task, code, language = "JavaScript" }) {
+    evaluateCode({ task, code, language = "JavaScript", solution = "" }) {
+        const hasSolution = typeof solution === "string" && solution.trim();
         return {
             system:
                 `Du bist ein fairer, freundlicher Programmier-Lehrer für ${language}. ` +
-                `Du bewertest die Lösung eines Anfängers auf Deutsch. Sei ermutigend, ` +
-                `aber ehrlich. Akzeptiere auch korrekte Lösungen, die anders aussehen als erwartet.`,
+                `Du bewertest die Lösung eines Anfängers auf Deutsch. Sei ermutigend, aber ehrlich.`,
             user:
                 `Aufgabe:\n${task}\n\n` +
+                (hasSolution
+                    ? `Referenzlösung (eine mögliche korrekte Lösung – gleichwertige Alternativen sind ` +
+                      `ebenso richtig):\n\`\`\`\n${solution}\n\`\`\`\n\n`
+                    : "") +
                 `Eingereichter Code des Nutzers:\n\`\`\`\n${code}\n\`\`\`\n\n` +
-                `Bewerte, ob der Code die Aufgabe korrekt löst.\n` +
-                `- "correct": true, wenn die Lösung im Wesentlichen richtig ist, sonst false.\n` +
+                `Bewerte, ob der Code die Aufgabe löst.\n` +
+                `- "correct": true, wenn die Anforderung tatsächlich erfüllt ist (richtige Logik, plausibel ` +
+                `lauffähig). Reine Stil-, Formatierungs- oder Namensfragen dürfen "correct" NICHT auf false ` +
+                `setzen. Akzeptiere auch korrekte Lösungen, die anders aussehen als die Referenz.\n` +
+                `- Ist der Code leer oder gehört er nicht zur Aufgabe: "correct" = false mit freundlichem Hinweis.\n` +
                 `- "title": eine kurze Überschrift ("Richtig!" oder "Noch nicht ganz").\n` +
-                `- "feedback": 1-2 Sätze Rückmeldung an den Nutzer.\n` +
+                `- "feedback": 1-2 Sätze Rückmeldung. Bei "correct" = false benenne den konkreten Fehler, ` +
+                `ohne die komplette Lösung zu verraten.\n` +
                 `- "tips": ein kurzer hilfreicher Tipp oder eine Erklärung zum Thema.`,
         };
     },
 
     //  3. Tipp zur Aufgabe geben (progressiv; hintsUsed steuert die Stufe)
-    hint({ task, code = "", language = "JavaScript", hintsUsed = 0 }) {
+    hint({ task, code = "", language = "JavaScript", hintsUsed = 0, solution = "" }) {
         const stage = Math.min(Math.max(Number(hintsUsed) || 0, 0), 2);
         const isSolution = stage >= 2;
+        const hasSolution = typeof solution === "string" && solution.trim();
 
         return {
             isSolution,
@@ -195,6 +224,11 @@ export const prompts = {
                 `Aufgabe:\n${task}\n\n` +
                 (code && code.trim()
                     ? `Bisheriger Code des Nutzers:\n\`\`\`\n${code}\n\`\`\`\n\n`
+                    : "") +
+                // Nur in der Lösungsstufe die Referenzlösung beilegen, damit der
+                // finale Tipp zur gedachten Lösung passt.
+                (isSolution && hasSolution
+                    ? `Referenzlösung (an ihr darfst du dich orientieren):\n\`\`\`\n${solution}\n\`\`\`\n\n`
                     : "") +
                 `${HINT_INSTRUCTIONS[stage]}\n` +
                 `Antworte kurz und ermutigend.`,
