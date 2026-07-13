@@ -6,7 +6,7 @@
 
 import { Router } from "express";
 
-import { OPENAI_API_KEY } from "./config.js";
+import { OPENAI_API_KEY, OPENAI_MODEL } from "./config.js";
 import {
     generateTask,
     generateGapTask,
@@ -21,7 +21,7 @@ import {
 const router = Router();
 
 router.get("/health", (req, res) => {
-    res.json({ ok: true, hasKey: Boolean(OPENAI_API_KEY) });
+    res.json({ ok: true, hasKey: Boolean(OPENAI_API_KEY), model: OPENAI_MODEL });
 });
 
 router.post("/generate-task", async (req, res) => {
