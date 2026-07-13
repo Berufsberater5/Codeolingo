@@ -18,19 +18,33 @@
 
 import { getRandomExamplesForLevel, difficultyForLevel, BASE_TOPICS } from "../src/data/exampleTasks.js";
 
-// Baut den Beispiel-Text für die KI: einige ZUFÄLLIGE Beispiele passend zur
-// Difficulty des Levels (aus src/data/examples/*). So bleibt der Prompt
-// fokussiert und die Vorbilder wechseln bei jeder Generierung.
-function buildExamplesText(topic, level, count = 4) {
+// Ersetzt konkrete Zahlen durch den Platzhalter "N". So sieht die KI die
+// STRUKTUR der Vorbilder, aber nicht ihre exakten Zahlen – sie übernimmt diese
+// dadurch nicht 1:1, sondern muss eigene, abwechslungsreiche Werte wählen.
+export function maskNumbers(text) {
+    return typeof text === "string" ? text.replace(/\d+/g, "N") : text;
+}
+
+// Baut den Beispiel-Text für die KI: ALLE Beispiele (bis zu `count`) passend
+// zur Difficulty des Levels (aus src/data/examples/*), in zufälliger
+// Reihenfolge und mit maskierten Zahlen. Mehr Vorbilder + keine konkreten
+// Zahlen => deutlich mehr Abwechslung in den generierten Aufgaben.
+function buildExamplesText(topic, level, count = 10) {
     const examples = getRandomExamplesForLevel(topic, level, count);
     if (examples.length === 0) return "(Keine Beispiele für dieses Thema vorhanden.)";
-    return examples
+    const list = examples
         .map(
             (e) =>
-                `- (Schwierigkeit ${e.difficulty}) ${e.task}` +
-                (e.solution ? `\n  Beispiel-Lösung: ${e.solution}` : ""),
+                `- (Schwierigkeit ${e.difficulty}) ${maskNumbers(e.task)}` +
+                (e.solution ? `\n  Beispiel-Lösung: ${maskNumbers(e.solution)}` : ""),
         )
         .join("\n");
+    return (
+        list +
+        `\n\n(Die Zahlen oben sind bewusst durch „N" ersetzt. Erfinde für deine ` +
+        `Aufgabe EIGENE, abwechslungsreiche Zahlen – übernimm nur die Struktur, ` +
+        `nicht konkrete Werte.)`
+    );
 }
 
 // Formuliert den Schwierigkeitsbereich als Text. Sind min und max gleich
