@@ -16,7 +16,7 @@ import { addPracticeTask, removePracticeTask } from "@/utils/practice.js";
 import { recordActivity } from "@/utils/streak.js";
 import { getLanguage, getCachedIntro, setCachedIntro } from "@/utils/settings.js";
 import { getHardcodedIntro } from "@/data/topicIntros.js";
-import { LEVELS, typeForLevel } from "@/data/exampleTasks.js";
+import { LEVELS, typeForLevel, getConceptForLevel } from "@/data/exampleTasks.js";
 import { useReveal, popModal, countUp, fireConfetti } from "@/lib/animations.js";
 
 function Task() {
@@ -289,6 +289,9 @@ function Task() {
 
     const progress = selectedLevel ? (selectedLevel / LEVELS.length) * 100 : 0;
     const unlocked = practiceTask ? true : (selectedLevel ? isLevelUnlocked(topic, selectedLevel) : false);
+    // Kurzbeschreibung des Konzepts dieser Stufe (z. B. "Werte vertauschen");
+    // bei Sonderthemen ohne Eintrag als Rückfall der Themenname.
+    const concept = selectedLevel ? (getConceptForLevel(topic, selectedLevel) || topic) : topic;
 
     return (
         <div ref={scope} className="flex min-h-screen items-start justify-center bg-page px-4 pb-12 pt-8">
@@ -380,9 +383,14 @@ function Task() {
                                 <div className="co-skeleton h-6 w-1/2" />
                             </div>
                         ) : (
-                            <h1 className="m-0 text-[1.7rem] font-extrabold leading-tight text-ink">
-                                {task?.task ?? "—"}
-                            </h1>
+                            <div className="flex flex-col gap-1.5">
+                                <span className="text-[0.8rem] font-bold uppercase tracking-wide text-emerald-600">
+                                    {concept}
+                                </span>
+                                <h1 className="m-0 text-[1.7rem] font-extrabold leading-tight text-ink">
+                                    {task?.task ?? "—"}
+                                </h1>
+                            </div>
                         )}
 
                         <div className="flex flex-col gap-2.5">

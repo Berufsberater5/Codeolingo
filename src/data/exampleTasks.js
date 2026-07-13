@@ -70,6 +70,67 @@ export function difficultyForLevel(level) {
     return [n, n];
 }
 
+// =============================================================
+//  Konzept je Schwierigkeitsstufe (Kurzbeschreibung pro Grundthema)
+// =============================================================
+// Beschreibt in wenigen Worten, WORUM es auf einer Schwierigkeitsstufe geht
+// (z. B. Schleifen 4 = "gerade Zahlen (Schrittweite)"). Wird der KI beim
+// Generieren mitgegeben, damit sie das Konzept der Stufe trifft – nicht nur
+// den Stil der Beispiele. Sonderthemen (KI-ermittelt) haben hier keinen
+// Eintrag; dann wird das Konzept einfach weggelassen.
+export const TOPIC_CONCEPTS = {
+    Variablen: {
+        1: "eine Zahl-Variable", 2: "eine Text-Variable", 3: "zwei Variablen",
+        4: "Ergebnis in dritte Variable", 5: "Werte vertauschen", 6: "Strings verbinden",
+        7: "Konstante + Formel", 8: "Prozent-/Rabattrechnung", 9: "mehrstufige Berechnung",
+        10: "Umrechnungsformeln",
+    },
+    Datentypen: {
+        1: "Zahl-Variable", 2: "String-Variable", 3: "Boolean-Variable", 4: "Text zu Zahl",
+        5: "Zahl zu Text", 6: "typeof", 7: "umwandeln + runden",
+        8: "String + Zahl korrekt addieren", 9: "Falsy prüfen", 10: "gezielte Typumwandlung",
+    },
+    Operatoren: {
+        1: "Addition", 2: "Subtraktion", 3: "Multiplikation", 4: "Division", 5: "Modulo",
+        6: "Vergleich größer/kleiner", 7: "Gleichheit", 8: "gerade Zahl (Modulo + Vergleich)",
+        9: "logische Verknüpfung", 10: "Ausdruck selbst herleiten",
+    },
+    Bedingungen: {
+        1: "einfaches if", 2: "if mit Vergleich", 3: "if/else", 4: "if/else mit <=",
+        5: "gerade/ungerade", 6: "else if (2 Fälle)", 7: "if/else if/else (3 Fälle)",
+        8: "Maximum bestimmen", 9: "mehrere else-if-Stufen", 10: "zusammengesetzte Bedingung",
+    },
+    Schleifen: {
+        1: "von 1 bis 3 ausgeben", 2: "von 1 bis 5 ausgeben", 3: "von 1 bis 10 ausgeben",
+        4: "gerade Zahlen (Schrittweite)", 5: "Summe bilden", 6: "rückwärts zählen",
+        7: "Produkt / Fakultät", 8: "Vielfache ausgeben", 9: "Potenz ohne **",
+        10: "Fizz-Variante",
+    },
+    Funktionen: {
+        1: "Funktion gibt Text zurück", 2: "Funktion gibt Zahl zurück",
+        3: "ein Parameter, einfache Rechnung", 4: "zwei Parameter", 5: "Boolean zurückgeben",
+        6: "Maximum mit if", 7: "String bauen", 8: "Schleife in Funktion",
+        9: "Primzahl / komplexere Logik", 10: "String verarbeiten",
+    },
+    Ausgabe: {
+        1: "Text ausgeben", 2: "Zahl ausgeben", 3: "Variablenwert ausgeben",
+        4: "Text + Variable verbinden", 5: "Ergebnis einer Rechnung ausgeben",
+        6: "mehrere Zeilen", 7: "mehrere Variablen kombinieren", 8: "Ausgabe mit Schleife",
+        9: "Array mit join ausgeben", 10: "formatierte Ausgabe",
+    },
+};
+
+// Kurzbeschreibung des Konzepts für Thema + Level (oder null, wenn keine
+// hinterlegt ist – z. B. bei KI-ermittelten Sonderthemen).
+export function getConceptForLevel(topic, level) {
+    const key = Object.keys(TOPIC_CONCEPTS).find(
+        (t) => t.toLowerCase() === String(topic).toLowerCase(),
+    );
+    if (!key) return null;
+    const [d] = difficultyForLevel(level);
+    return TOPIC_CONCEPTS[key][d] ?? null;
+}
+
 // Zieht `count` ZUFÄLLIGE Beispiele zu einem Thema, passend zur Difficulty
 // des Levels. So bekommt die KI pro Generierung einen kleinen, fokussierten
 // Pool (statt aller Schwierigkeitsgrade) – und jedes Mal andere Vorbilder,

@@ -16,7 +16,12 @@
 // Die JSON-Schemas (Struktur der KI-ANTWORT) liegen bewusst weiterhin in
 // index.js bei den jeweiligen Endpunkten – hier geht es nur um die Prompts.
 
-import { getRandomExamplesForLevel, difficultyForLevel, BASE_TOPICS } from "../src/data/exampleTasks.js";
+import {
+    getRandomExamplesForLevel,
+    difficultyForLevel,
+    getConceptForLevel,
+    BASE_TOPICS,
+} from "../src/data/exampleTasks.js";
 
 // Ersetzt konkrete Zahlen durch den Platzhalter "N". So sieht die KI die
 // STRUKTUR der Vorbilder, aber nicht ihre exakten Zahlen – sie übernimmt diese
@@ -32,6 +37,10 @@ export function maskNumbers(text) {
 function buildExamplesText(topic, level, count = 10) {
     const examples = getRandomExamplesForLevel(topic, level, count);
     if (examples.length === 0) return "(Keine Beispiele für dieses Thema vorhanden.)";
+    // Konzept der Stufe voranstellen (Zahlen darin ebenfalls maskiert, damit
+    // z. B. "von 1 bis 3" nicht wieder konkrete Zahlen vorgibt).
+    const concept = getConceptForLevel(topic, level);
+    const conceptLine = concept ? `Konzept dieser Stufe: ${maskNumbers(concept)}.\n\n` : "";
     const list = examples
         .map(
             (e) =>
@@ -39,11 +48,22 @@ function buildExamplesText(topic, level, count = 10) {
                 (e.solution ? `\n  Beispiel-Lösung: ${maskNumbers(e.solution)}` : ""),
         )
         .join("\n");
+    // Mechanischer Anker gegen "Mode-Collapse": Die Beispiele sind zufällig
+    // gemischt (getRandomExamplesForLevel), daher ist examples[0] jedes Mal ein
+    // anderes. Ein schwaches Modell landet bei offenen Aufgaben sonst stur bei
+    // ein, zwei Lieblingsideen. Deshalb geben wir dieses eine Beispiel als
+    // verbindliche Vorlage vor (Kontext/Name behalten, nur den Wert ändern) –
+    // so rotiert das Thema garantiert durch die kuratierte Vielfalt.
+    const anchor = maskNumbers(examples[0].task);
     return (
+        conceptLine +
         list +
-        `\n\n(Die Zahlen oben sind bewusst durch „N" ersetzt. Erfinde für deine ` +
-        `Aufgabe EIGENE, abwechslungsreiche Zahlen – übernimm nur die Struktur, ` +
-        `nicht konkrete Werte.)`
+        `\n\nWICHTIG – nimm für DEINE Aufgabe genau dieses Beispiel als Vorlage:\n` +
+        `„${anchor}"\n` +
+        `Behalte dessen Kontext und Variablennamen bei, ersetze das maskierte „N" durch ` +
+        `einen eigenen konkreten Zahlenwert und formuliere den Satz leicht um. Nutze NICHT ` +
+        `wiederholt dieselben Standard-Kontexte (z. B. Gewicht/Geschwindigkeit), sondern den ` +
+        `Kontext aus der Vorlage.`
     );
 }
 
@@ -69,6 +89,7 @@ export const prompts = {
     generateTask({ topic, level, language = "JavaScript" }) {
         const [minD, maxD] = difficultyForLevel(level);
         const examplesText = buildExamplesText(topic, level);
+        const concept = getConceptForLevel(topic, level);
 
         return {
             system:
@@ -77,12 +98,16 @@ export const prompts = {
             user:
                 `Erstelle GENAU EINE neue Programmieraufgabe.\n\n` +
                 `Thema: ${topic}\n` +
+                (concept ? `Konzept dieser Stufe: ${concept}\n` : "") +
                 `Programmiersprache: ${language}\n` +
                 `Level: ${level} (das entspricht Schwierigkeitsgrad ${difficultyText(minD, maxD)} von 10).\n\n` +
-                `Hier sind Beispielaufgaben zu diesem Thema (NICHT kopieren, nur als Orientierung nutzen):\n` +
+                `Hier sind Beispielaufgaben als Ideenquelle – nutze ihre Bandbreite und variiere Kontext, Namen und Werte:\n` +
                 `${examplesText}\n\n` +
                 `Anforderungen:\n` +
-                `- Die Aufgabe muss das Konzept „${topic}" zwingend erfordern (ohne dieses Konzept nicht sinnvoll lösbar).\n` +
+                `- Die Aufgabe MUSS eindeutig zum Thema „${topic}"` +
+                (concept ? ` und zum Konzept „${concept}"` : "") +
+                ` gehören und dieses zwingend erfordern. Eine Aufgabe, die stattdessen ein anderes ` +
+                `Thema behandelt, ist ungültig.\n` +
                 `- Sie muss eine EINDEUTIGE, überprüfbare Anforderung haben: Nenne konkrete Werte und die ` +
                 `erwartete Ausgabe bzw. das erwartete Ergebnis, damit die Lösung klar bewertbar ist.\n` +
                 `- Für Anfänger mit wenigen Zeilen lösbar. Keine externen Bibliotheken und keine Nutzereingabe ` +
@@ -127,7 +152,7 @@ export const prompts = {
                 `Thema: ${topic}\n` +
                 `Programmiersprache: ${language}\n` +
                 `Level: ${level} (Schwierigkeitsgrad ${difficultyText(minD, maxD)} von 10).\n\n` +
-                `Beispielaufgaben zu diesem Thema (nur zur Orientierung, NICHT kopieren):\n` +
+                `Beispielaufgaben als Ideenquelle (nutze ihre Bandbreite, variiere Kontext und Werte):\n` +
                 `${examplesText}\n\n` +
                 `So baust du die Aufgabe auf:\n` +
                 `- "task": Kurze Beschreibung auf Deutsch, WAS das fertige Programm tun soll ` +
@@ -180,7 +205,7 @@ export const prompts = {
                 `Thema: ${topic}\n` +
                 `Programmiersprache: ${language}\n` +
                 `Level: ${level} (Schwierigkeitsgrad ${difficultyText(minD, maxD)} von 10).\n\n` +
-                `Beispielaufgaben zu diesem Thema (nur zur Orientierung, NICHT kopieren):\n` +
+                `Beispielaufgaben als Ideenquelle (nutze ihre Bandbreite, variiere Kontext und Werte):\n` +
                 `${examplesText}\n\n` +
                 `So soll die Aufgabe aufgebaut sein:\n` +
                 `- "task": Kurze Beschreibung auf Deutsch, WAS der Code tun soll (mit erwartetem Ergebnis/` +
