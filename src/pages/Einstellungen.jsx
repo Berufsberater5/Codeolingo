@@ -11,6 +11,7 @@ import {
     setTheme,
 } from "@/utils/settings.js";
 import { getLevelInfo, resetXp } from "@/utils/progress.js";
+import { downloadProgress, importProgress } from "@/utils/backup.js";
 import { suggestTopics } from "@/api/openai.js";
 import { useReveal, animateWidth } from "@/lib/animations.js";
 
@@ -118,6 +119,45 @@ function Einstellungen() {
         if (!window.confirm("Wirklich alle XP und dein Level zurücksetzen?")) return;
         resetXp();
         setLevel(getLevelInfo());
+    }
+
+    // --- 4. Fortschritt sichern (Export / Import) ---------------------
+    const fileInputRef = useRef(null);
+    const [importError, setImportError] = useState(null);
+
+    function handleExport() {
+        setImportError(null);
+        downloadProgress();
+    }
+
+    function handleImportFile(event) {
+        setImportError(null);
+        const file = event.target.files?.[0];
+        // input zurücksetzen, damit dieselbe Datei erneut gewählt werden kann.
+        event.target.value = "";
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = () => {
+            const text = String(reader.result ?? "");
+            if (
+                !window.confirm(
+                    "Beim Import wird dein gesamter aktueller Fortschritt (XP, Level, " +
+                        "Streak, Übungsaufgaben, Themen) ersetzt. Fortfahren?",
+                )
+            ) {
+                return;
+            }
+            const result = importProgress(text);
+            if (result.ok) {
+                // Frisch laden, damit alle Seiten den neuen Stand übernehmen.
+                window.location.reload();
+            } else {
+                setImportError(result.error);
+            }
+        };
+        reader.onerror = () => setImportError("Die Datei konnte nicht gelesen werden.");
+        reader.readAsText(file);
     }
 
     return (
@@ -345,6 +385,53 @@ function Einstellungen() {
                     <button className="co-btn-ghost mt-3.5 self-start" onClick={handleResetXp}>
                         Fortschritt zurücksetzen
                     </button>
+                </div>
+
+                {/* ---------- 4. Fortschritt sichern ---------- */}
+                <div data-reveal className="co-card">
+                    <h2 className="text-[1.15rem] font-bold text-accent-strong">Fortschritt sichern</h2>
+                    <p className="mt-2 leading-relaxed text-muted">
+                        Dein Fortschritt liegt nur in diesem Browser. Exportiere ihn als Datei,
+                        um ihn zu sichern oder auf ein anderes Gerät zu übertragen. Beim Import
+                        wird dein aktueller Stand vollständig ersetzt.
+                    </p>
+
+                    <div className="mt-3.5 flex flex-wrap gap-2.5">
+                        <button className="co-btn-primary" onClick={handleExport}>
+                            ⬇ Exportieren
+                        </button>
+                        <button
+                            className="co-btn-ghost"
+                            onClick={() => fileInputRef.current?.click()}
+                        >
+                            ⬆ Importieren
+                        </button>
+                        <input
+                            ref={fileInputRef}
+                            type="file"
+                            accept="application/json,.json"
+                            className="hidden"
+                            onChange={handleImportFile}
+                        />
+                    </div>
+
+                    {importError && (
+                        <p className="mt-3 text-[0.92rem] font-semibold text-red-500">
+                            {importError}
+                        </p>
+                    )}
+                </div>
+
+                {/* ---------- 5. Statistiken ---------- */}
+                <div data-reveal className="co-card">
+                    <h2 className="text-[1.15rem] font-bold text-accent-strong">Statistiken</h2>
+                    <p className="mt-2 leading-relaxed text-muted">
+                        Sieh dir deinen Lernstand im Überblick an: Level, XP, Streak und
+                        Fortschritt pro Thema.
+                    </p>
+                    <Link to="/statistiken" className="co-btn-primary mt-3.5 inline-block self-start">
+                        📊 Statistik ansehen
+                    </Link>
                 </div>
             </div>
 

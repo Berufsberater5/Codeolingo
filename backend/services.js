@@ -21,7 +21,7 @@ export function generateTask({ topic, level, language = "JavaScript" }) {
 // "\n" statt echten Umbrüchen. Nur dann umwandeln, wenn noch KEIN echter
 // Umbruch enthalten ist – so bleiben absichtliche \n in String-Literalen
 // (z. B. console.log("a\nb")) bei bereits mehrzeiligem Code unangetastet.
-function normalizeCode(code) {
+export function normalizeCode(code) {
     if (typeof code !== "string") return code;
     if (!code.includes("\n") && /\\[nt]/.test(code)) {
         return code.replace(/\\r\\n|\\r|\\n/g, "\n").replace(/\\t/g, "\t");
@@ -30,7 +30,7 @@ function normalizeCode(code) {
 }
 
 // Mischt ein Array (Fisher-Yates) – für die Reihenfolge der Bausteine.
-function shuffle(list) {
+export function shuffle(list) {
     const arr = [...list];
     for (let i = arr.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -115,6 +115,20 @@ export async function checkLanguage({ language }) {
     return result;
 }
 
+// Sicherheitsnetz für Themenvorschläge: Grundlagen und bereits vorhandene
+// Themen herausfiltern, Duplikate entfernen, auf 6 begrenzen. Pure Funktion
+// (ohne KI-Aufruf), damit sie isoliert getestet werden kann.
+export function filterSuggestedTopics(topics, { existing = [] } = {}) {
+    const list = Array.isArray(topics) ? topics : [];
+    const exclude = new Set(
+        [...BASE_TOPICS, ...existing].map((t) => String(t).toLowerCase().trim()),
+    );
+    const cleaned = list
+        .map((t) => String(t).trim())
+        .filter((t) => t && !exclude.has(t.toLowerCase()));
+    return [...new Set(cleaned)].slice(0, 6);
+}
+
 //  Weitere Themen zu einer Sprache vorschlagen (für die Einstellungen)
 export async function suggestTopics({ language, existing = [] }) {
     const { system, user } = prompts.suggestTopics({ language, existing });
@@ -125,16 +139,5 @@ export async function suggestTopics({ language, existing = [] }) {
         schema: schemas.topicSuggestions,
     });
 
-    let topics = Array.isArray(result.topics) ? result.topics : [];
-    // Sicherheitsnetz: Grundlagen und bereits vorhandene Themen herausfiltern,
-    // Duplikate entfernen, auf 6 begrenzen.
-    const exclude = new Set(
-        [...BASE_TOPICS, ...existing].map((t) => String(t).toLowerCase().trim()),
-    );
-    topics = topics
-        .map((t) => String(t).trim())
-        .filter((t) => t && !exclude.has(t.toLowerCase()));
-    topics = [...new Set(topics)].slice(0, 6);
-
-    return { topics };
+    return { topics: filterSuggestedTopics(result.topics, { existing }) };
 }
