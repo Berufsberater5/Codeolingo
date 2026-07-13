@@ -1,6 +1,8 @@
 import { fileURLToPath, URL } from 'node:url'
 
-import { defineConfig } from 'vite'
+// defineConfig aus vitest/config, damit der test-Block typisiert ist und
+// dieselbe Vite-Konfiguration (inkl. @-Alias) für die Tests genutzt wird.
+import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
@@ -12,6 +14,12 @@ export default defineConfig({
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
+  },
+  // Unit-Tests (Vitest). happy-dom stellt eine leichtgewichtige DOM-Umgebung
+  // inkl. localStorage bereit, die die Utils zum Testen brauchen.
+  test: {
+    environment: 'happy-dom',
+    include: ['src/**/*.test.js', 'backend/**/*.test.js'],
   },
   server: {
     // Das Frontend ist im Browser unter http://localhost:3000 erreichbar.

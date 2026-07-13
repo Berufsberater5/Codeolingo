@@ -11,6 +11,7 @@ import NotFoundPage from '@/pages/NotFoundPage.jsx'
 import Task from '@/pages/Task.jsx'
 import Lernen from '@/pages/Lernen.jsx'
 import Ueben from '@/pages/Ueben.jsx'
+import Lernstatistiken from '@/pages/Lernstatistiken.jsx'
 import Einstellungen from '@/pages/Einstellungen.jsx'
 
 const router = createBrowserRouter([
@@ -33,6 +34,10 @@ const router = createBrowserRouter([
     {
         path: '/ueben',
         element: <Ueben />
+    },
+    {
+        path: '/statistiken',
+        element: <Lernstatistiken />
     },
     {
         path: '/einstellungen',

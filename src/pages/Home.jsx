@@ -139,7 +139,10 @@ function Home() {
                     Thema: <span className="font-bold text-accent-strong">{currentTopic}</span> · {language}
                 </p>
                 <p className="m-0 mt-0.5 text-sm font-semibold text-soft">
-                    {levelInfo.tasksDone} Aufgaben gelöst · {allTopics.length} Themen
+                    {levelInfo.tasksDone} Aufgaben gelöst · {allTopics.length} Themen ·{" "}
+                    <Link to="/statistiken" className="text-accent hover:underline">
+                        📊 Statistik
+                    </Link>
                 </p>
             </div>
 
