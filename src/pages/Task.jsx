@@ -208,7 +208,7 @@ function Task() {
         attemptsRef.current += 1;
         const isFirstAttempt = attemptsRef.current === 1;
         try {
-            const evaluation = await evaluateCode({ task: task.task, code, language });
+            const evaluation = await evaluateCode({ task: task.task, code, language, solution: task.solution ?? "" });
             if (evaluation.correct) {
                 // Jede gelöste Aufgabe gibt XP -> steigert das Nutzer-Level.
                 const levelBefore = getLevelInfo().level;
@@ -251,7 +251,7 @@ function Task() {
         setLoadingHint(true);
         setError(null);
         try {
-            const hintResult = await getHint({ task: task.task, code, language, hintsUsed });
+            const hintResult = await getHint({ task: task.task, code, language, hintsUsed, solution: task.solution ?? "" });
             setHint(hintResult);
             setHintsUsed((n) => n + 1);
         } catch (err) {

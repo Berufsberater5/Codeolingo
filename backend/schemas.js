@@ -11,12 +11,17 @@ export const schemas = {
         additionalProperties: false,
         properties: {
             task: { type: "string", description: "Der Aufgabentext für den Nutzer." },
+            solution: {
+                type: "string",
+                description:
+                    "Eine korrekte Beispiel-Lösung (nur zur internen Bewertung, wird dem Nutzer NICHT gezeigt).",
+            },
             difficulty: {
                 type: "integer",
                 description: "Gewählter Schwierigkeitsgrad von 1 bis 10.",
             },
         },
-        required: ["task", "difficulty"],
+        required: ["task", "solution", "difficulty"],
     },
 
     gapTask: {
@@ -31,21 +36,24 @@ export const schemas = {
                 type: "string",
                 description: "Vollständiger Code mit Lücken, markiert als [[1]], [[2]], …",
             },
-            blocks: {
+            answers: {
                 type: "array",
-                description: "Genau 4 Code-Bausteine (richtige Füllungen + Ablenker).",
+                description:
+                    "Für jede Lücke die exakte Füllung, in Reihenfolge (answers[0] gehört in [[1]]).",
                 items: { type: "string" },
             },
-            solution: {
-                type: "string",
-                description: "Der vollständig korrekt ausgefüllte Code (ohne Lücken).",
+            distractors: {
+                type: "array",
+                description:
+                    "Plausible, aber falsche Bausteine (gleiche Kategorie wie die richtigen Füllungen).",
+                items: { type: "string" },
             },
             difficulty: {
                 type: "integer",
                 description: "Gewählter Schwierigkeitsgrad von 1 bis 10.",
             },
         },
-        required: ["task", "code", "blocks", "solution", "difficulty"],
+        required: ["task", "code", "answers", "distractors", "difficulty"],
     },
 
     errorTask: {

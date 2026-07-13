@@ -56,8 +56,8 @@ router.post("/generate-error-task", async (req, res) => {
 
 router.post("/evaluate-code", async (req, res) => {
     try {
-        const { task, code, language } = req.body ?? {};
-        res.json(await evaluateCode({ task, code, language }));
+        const { task, code, language, solution } = req.body ?? {};
+        res.json(await evaluateCode({ task, code, language, solution }));
     } catch (err) {
         console.error("evaluate-code fehlgeschlagen:", err);
         res.status(500).json({ error: "Bewertung fehlgeschlagen." });
@@ -66,11 +66,11 @@ router.post("/evaluate-code", async (req, res) => {
 
 router.post("/hint", async (req, res) => {
     try {
-        const { task, code, language, hintsUsed } = req.body ?? {};
+        const { task, code, language, hintsUsed, solution } = req.body ?? {};
         if (typeof task !== "string" || !task.trim()) {
             return res.status(400).json({ error: "Keine Aufgabe angegeben." });
         }
-        res.json(await getHint({ task, code, language, hintsUsed }));
+        res.json(await getHint({ task, code, language, hintsUsed, solution }));
     } catch (err) {
         console.error("hint fehlgeschlagen:", err);
         res.status(500).json({ error: "Tipp konnte nicht geladen werden." });
