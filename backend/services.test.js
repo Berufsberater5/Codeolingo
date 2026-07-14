@@ -14,6 +14,7 @@ import {
     countCodeDifferences,
     isBareLiteral,
     hasDeclarationNameBlank,
+    assembledCodeLooksValid,
     buildGapSolution,
     buildGapBlocks,
 } from "./services.js";
@@ -170,6 +171,29 @@ describe("hasDeclarationNameBlank", () => {
     it("kommt mit Nicht-Strings/Nicht-Arrays klar", () => {
         expect(hasDeclarationNameBlank(null, ["x"])).toBe(false);
         expect(hasDeclarationNameBlank("let [[1]] = 5;", null)).toBe(false);
+    });
+});
+
+describe("assembledCodeLooksValid", () => {
+    it("akzeptiert gültigen JavaScript-Code", () => {
+        expect(assembledCodeLooksValid("function isEven(num) { return num % 2 === 0; }")).toBe(true);
+        expect(assembledCodeLooksValid("let a = 5;\nlet b = a + 3;")).toBe(true);
+    });
+
+    it("lehnt kaputten Code ab (z. B. Überlappungs-Bullshit)", () => {
+        // Entsteht aus "if (num [[1]] 0)" + answer "% 2 === 0" -> doppelte 0.
+        expect(assembledCodeLooksValid("if (num % 2 === 0 0) { return true; }")).toBe(false);
+        expect(assembledCodeLooksValid("let a = ;")).toBe(false);
+        expect(assembledCodeLooksValid("for (let i = 0 i < n; i++) {}")).toBe(false);
+    });
+
+    it("lehnt leeren Code ab", () => {
+        expect(assembledCodeLooksValid("   ")).toBe(false);
+    });
+
+    it("prüft nur JavaScript – andere Sprachen werden nicht blockiert", () => {
+        // Python-Syntax ist kein gültiges JS, darf aber nicht abgelehnt werden.
+        expect(assembledCodeLooksValid("def f(x):\n    return x % 2 == 0", "Python")).toBe(true);
     });
 });
 

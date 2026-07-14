@@ -99,6 +99,26 @@ export function hasDeclarationNameBlank(code, answers) {
     return false;
 }
 
+// Prüft, ob der zusammengesetzte Code SYNTAKTISCH gültig ist. Für JavaScript
+// wird der Code mit `new Function` kompiliert – das PARST/kompiliert ihn nur und
+// führt ihn NICHT aus (kein Aufruf), ist also unbedenklich. Fängt genau den
+// "Bullshit" ab, bei dem das Einsetzen der Antworten kaputten Code ergibt
+// (z. B. "% 2 === 0 0", doppelte Klammern, fehlende Operatoren).
+// Für andere Sprachen ist keine Syntaxprüfung möglich -> true (nicht blockieren).
+export function assembledCodeLooksValid(assembledCode, language = "JavaScript") {
+    const isJs = /^(java\s*script|js|node|ecmascript)$/i.test(String(language ?? "").trim());
+    if (!isJs) return true;
+    const src = String(assembledCode ?? "").trim();
+    if (src === "") return false;
+    try {
+        // eslint-disable-next-line no-new-func
+        new Function(src); // wirft SyntaxError bei ungültigem Code, führt nichts aus
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 // Baut die vollständige Lösung: ersetzt [[i]] durch answers[i-1]. Fehlt eine
 // Antwort, wird der Marker durch nichts ersetzt (Best-Effort, kein Absturz).
 export function buildGapSolution(code, answers) {
@@ -134,19 +154,25 @@ export async function generateGapTask({ topic, level, language = "JavaScript" })
 
     // Bis zu 3 Versuche. Akzeptiert wird nur, wenn (a) die Zahl der Lücken zur
     // Zahl der Antworten passt, (b) KEINE Antwort ein nackter Literalwert ist und
-    // (c) keine Lücke bloß den Deklarationsnamen ausblendet. So bleibt die Lücke
-    // ein logiktragender Codebaustein statt einer beliebigen Zahl oder eines Etiketts.
+    // (c) keine Lücke bloß den Deklarationsnamen ausblendet und (d) der mit den
+    // Antworten zusammengesetzte Code SYNTAKTISCH gültig ist (fängt kaputte
+    // Lückentexte ab). So bleibt die Lücke ein logiktragender Codebaustein und
+    // die fertige Lösung läuft – statt beliebiger Zahlen, Etiketten oder Syntaxmüll.
     let result;
     let code;
     let answers;
+    let solution = "";
     for (let attempt = 0; attempt < 3; attempt++) {
         result = await askAI({ system, user, schemaName: "gap_task", schema: schemas.gapTask });
         code = normalizeCode(result.code);
         answers = Array.isArray(result.answers) ? result.answers.map((a) => String(a)) : [];
+        solution = buildGapSolution(code, answers);
+
         const countOk = answers.length > 0 && countGapMarkers(code) === answers.length;
         const noBareLiteral = answers.every((a) => !isBareLiteral(a));
         const noDeclName = !hasDeclarationNameBlank(code, answers);
-        if (countOk && noBareLiteral && noDeclName) break;
+        const validCode = countOk && assembledCodeLooksValid(solution, language);
+        if (countOk && noBareLiteral && noDeclName && validCode) break;
     }
 
     const distractors = Array.isArray(result.distractors)
@@ -157,7 +183,7 @@ export async function generateGapTask({ topic, level, language = "JavaScript" })
         task: result.task,
         code,
         blocks: shuffle(buildGapBlocks(answers, distractors)),
-        solution: buildGapSolution(code, answers),
+        solution,
         difficulty: result.difficulty,
     };
 }

@@ -154,9 +154,13 @@ richtigen ein.
     (alle Antworten + Ablenker, gemischt).
   - **Retry-Schleife (bis zu 3 Versuche):** akzeptiert nur, wenn (a) die Zahl der
     Lücken zur Zahl der Antworten passt (`countGapMarkers`), (b) **keine** Antwort
-    ein nackter Literalwert ist (`isBareLiteral`) und (c) **keine** Lücke bloß den
-    Deklarationsnamen ausblendet (`hasDeclarationNameBlank`). So werden schlechte
-    Lücken deterministisch aussortiert, nicht nur per Prompt.
+    ein nackter Literalwert ist (`isBareLiteral`), (c) **keine** Lücke bloß den
+    Deklarationsnamen ausblendet (`hasDeclarationNameBlank`) und (d) der mit den
+    Antworten **zusammengesetzte Code syntaktisch gültig** ist
+    (`assembledCodeLooksValid` – kompiliert JS per `new Function`, ohne es
+    auszuführen). Punkt (d) fängt kaputte Lückentexte ab (z. B. `% 2 === 0 0`,
+    doppelte Klammern). So werden schlechte Lücken deterministisch aussortiert,
+    nicht nur per Prompt.
 
 - **Frontend** (`GapExercise.jsx`): `parseTemplate()` zerlegt den Code in Text +
   Lücken. Klickt der Nutzer einen Baustein, füllt er die nächste offene Lücke; sind
@@ -244,8 +248,8 @@ Bei jedem „Check" – egal welcher Aufgaben-Typ – wird der eingereichte Code
   Antwort-Struktur oder die Logik anzufassen (und umgekehrt).
 - **Deterministische Nachbearbeitung statt blindem Vertrauen:** Gerade bei Gap- und
   Error-Aufgaben reicht der Prompt allein nicht. Die Retry-/Validierungslogik in
-  `services.js` (`isBareLiteral`, `hasDeclarationNameBlank`, `countCodeDifferences`,
-  `countGapMarkers`) fängt schlechte KI-Ausgaben **im Code** ab – dafür gibt es auch
-  Tests in `backend/services.test.js`.
+  `services.js` (`isBareLiteral`, `hasDeclarationNameBlank`, `assembledCodeLooksValid`,
+  `countCodeDifferences`, `countGapMarkers`) fängt schlechte KI-Ausgaben **im Code**
+  ab – dafür gibt es auch Tests in `backend/services.test.js`.
 - **Key bleibt serverseitig:** Alle Aufrufe über das Backend, der Browser sieht den
   OpenAI-Key nie.
