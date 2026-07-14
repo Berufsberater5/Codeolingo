@@ -29,5 +29,12 @@ export default defineConfig({
     proxy: {
       '/api': 'http://localhost:3001',
     },
+    watch: {
+      // Nicht zum Quellcode gehörende Ordner/Dateien vom Datei-Watcher
+      // ausnehmen. Wichtig: In Documentation/ liegen Office-Dateien, die beim
+      // Öffnen gesperrte Temp-Dateien (~$*, *.tmp, mso*.tmp) anlegen. Vite
+      // würde beim Beobachten solcher gesperrter Dateien mit EBUSY abstürzen.
+      ignored: ['**/Documentation/**', '**/~$*', '**/*.tmp'],
+    },
   },
 })

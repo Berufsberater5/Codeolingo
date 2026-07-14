@@ -121,8 +121,17 @@ export const prompts = {
                 `- "code": Vollständiger, KORREKTER ${language}-Code zum Thema. Ersetze 2 bis 3 zentrale ` +
                 `Stellen durch Lücken, markiert EXAKT mit [[1]], [[2]], [[3]] – lückenlos nummeriert in ` +
                 `der Reihenfolge ihres Vorkommens.\n` +
-                `  • Lücke ABWECHSLUNGSREICH: nicht immer nur Zahlenwerte. Blende auch mal ein Schlüsselwort ` +
-                `(let, const, function, return, if, for), einen Operator (=, +, ===, <, +=, &&) oder einen Namen aus.\n` +
+                `  • Eine Lücke ist IMMER ein LOGIKTRAGENDER Codebaustein – der Teil, der das Kernkonzept ` +
+                `ausmacht: bevorzugt ein ganzer Ausdruck bzw. eine Anweisung (z. B. "zahl1 + zahl2", "i < n", ` +
+                `"summe += i"), ein Operator (=, +, ===, <, +=, &&) oder ein Schlüsselwort (let, const, ` +
+                `function, return, if, for).\n` +
+                `  • NIEMALS ein nackter Wert allein (bloße Zahl wie 5 oder String-Literal) – auch nicht, wenn ` +
+                `die Aufgabe den Wert vorgibt.\n` +
+                `  • Blende auch NICHT bloß den Variablennamen in seiner DEKLARATION aus (z. B. "let [[1]] = 5"). ` +
+                `Der Name ist dort nur ein beliebiges Etikett und testet das Konzept nicht. Ein Name als Lücke ` +
+                `ist nur ok, wenn er an einer BENUTZUNGSSTELLE steht und dort echte Bedeutung hat ` +
+                `(z. B. "let ergebnis = [[1]] + zahl2" mit answer "zahl1").\n` +
+                `  • Wechsle die Kategorien ab und blende nicht in jeder Aufgabe dasselbe aus.\n` +
                 `  • ${blockSizeHint}\n` +
                 `  • Die Lücken sollen das Kernkonzept des Themas testen, nicht beliebige Zeichen.\n` +
                 `- "answers": Ein Array mit der EXAKTEN Füllung JE Lücke, in derselben Reihenfolge ` +
@@ -131,16 +140,36 @@ export const prompts = {
                 `richtigen Füllungen (z. B. ein anderer Operator, wenn die Lücke ein Operator ist).\n` +
                 `- "difficulty": Der gewählte Schwierigkeitsgrad (Zahl von 1 bis 10).\n\n` +
                 `WICHTIGE REGELN (sonst wird die Aufgabe unlösbar):\n` +
-                `• KEINE ÜBERLAPPUNG: Text, der zu einer Lücke gehört, darf nicht zusätzlich außerhalb der ` +
-                `Lücke im Code stehen. Falsch: "i [[1]] 2" mit answer "+=" (das 2 gehört mit in die Lücke). ` +
-                `Richtig: "i [[1]]" mit answer "+= 2".\n` +
+                `• KEIN nackter Literalwert als Lücke: Blende NIEMALS nur eine Zahl oder ein String-Literal als ` +
+                `Wert aus – selbst wenn die Aufgabe den Wert nennt und er dadurch eindeutig wäre. ` +
+                `Falsch: "let zahl1 = [[1]];" mit answer "5". Falsch: "const preis = [[1]];". ` +
+                `Blende stattdessen den Codebaustein aus, der das Konzept trägt: den berechneten Ausdruck ` +
+                `(z. B. "zahl1 + zahl2"), den Operator oder das Schlüsselwort (let/const) – aber nicht bloß ` +
+                `den Deklarationsnamen. Richtig: "let ergebnis = [[1]];" mit answer "zahl1 + zahl2".\n` +
+                `• GENAU EINE richtige Lösung je Lücke: Jede verbleibende Lücke muss durch die Aufgabe oder die ` +
+                `Code-Logik EINDEUTIG bestimmt sein (kein frei wählbarer Inhalt).\n` +
+                `• Jeder distractor muss ECHT FALSCH sein: an seiner Stelle eingesetzt muss die Aufgabe falsch ` +
+                `gelöst oder der Code fehlerhaft werden. Ist ein distractor genauso gültig wie die answer, ist ` +
+                `die Lücke schlecht gewählt (siehe Regel oben) – wähle eine andere Lücke.\n` +
+                `• KEINE ÜBERLAPPUNG: Kein Zeichen und kein Wert, der zur Lücke gehört, darf zusätzlich ` +
+                `außerhalb der Lücke stehen bleiben. Die Lücke muss den GESAMTEN Ausdruck ersetzen, der ` +
+                `zusammengehört – inklusive der Zahlen/Operanden.\n` +
+                `  Falsch: "i [[1]] 2" mit answer "+=" (die 2 gehört mit in die Lücke). Richtig: "i [[1]]" ` +
+                `mit answer "+= 2".\n` +
+                `  Falsch: "if (num [[1]] 0)" mit answer "% 2 === 0" (dann steht "% 2 === 0 0" da – die 0 ` +
+                `ist doppelt). Richtig: "if (num [[1]])" mit answer "% 2 === 0".\n` +
                 `• Jeder Baustein (answer wie distractor) muss FÜR SICH ALLEIN an seine Stelle passen und darf ` +
-                `kein Schlüsselwort und keine Klammer wiederholen, die schon außerhalb der Lücke steht.\n` +
+                `kein Schlüsselwort, keine Klammer, keine Zahl und keinen Operator wiederholen, die schon ` +
+                `außerhalb der Lücke steht.\n` +
                 `• Setzt man die answers in code ein, muss korrekter, lauffähiger Code entstehen. Kein ` +
                 `distractor darf mit einer answer übereinstimmen.\n` +
                 `• Die answers müssen die Aufgabe INHALTLICH korrekt lösen – prüfe die Logik ` +
                 `(z. B. „größer als" → >, „kleiner als" → <, „gerade Zahlen" → Schritt += 2). Setze deine ` +
-                `Lösung gedanklich ein und überzeuge dich, dass sie das in "task" beschriebene Ergebnis liefert.\n\n` +
+                `Lösung gedanklich ein und überzeuge dich, dass sie das in "task" beschriebene Ergebnis liefert.\n` +
+                `• SELBST-CHECK vor der Antwort: Ersetze jede [[i]] durch die answer und lies jede betroffene ` +
+                `Zeile Zeichen für Zeichen. Kommt ein Operand, eine Zahl, ein Operator oder eine Klammer ` +
+                `doppelt vor (z. B. "0 0" oder ")) ") oder ist die Zeile unlesbar, ist die Lücke falsch ` +
+                `gesetzt – korrigiere sie, bevor du antwortest.\n\n` +
                 `Beispiel (nur als Muster für die Struktur):\n` +
                 `code:\nfor (let i = [[1]]; i <= 20; i [[2]]) {\n  console.log(i);\n}\n` +
                 `answers: ["2", "+= 2"]\n` +
@@ -172,13 +201,17 @@ export const prompts = {
                 `- "task": Kurze Beschreibung auf Deutsch, WAS der Code tun soll (mit erwartetem Ergebnis/` +
                 `erwarteter Ausgabe), plus die Aufforderung, den/die Fehler zu finden und zu beheben ` +
                 `(1-2 Sätze). Verrate NICHT, wo der Fehler steckt.\n` +
-                `- "code": Kurzer ${language}-Code zum Thema mit 1 bis 2 eingebauten Fehlern. Der Code muss ` +
-                `TATSÄCHLICH fehlerhaft sein (Syntax-, Logik- oder Ausgabefehler) – nicht nur stilistisch. ` +
-                `Der Fehler soll das Konzept „${topic}" betreffen. Niedrige Level: 1 offensichtlicher Fehler; ` +
-                `hohe Level: eher ein subtiler Logikfehler. Nutze für Zeilenumbrüche ECHTE Zeilenumbrüche ` +
-                `(kein wörtliches \\n) und KEINE Markdown-Backticks.\n` +
-                `- "solution": Derselbe Code, nur mit behobenem/behobenen Fehler(n) – ansonsten identisch. ` +
-                `"solution" muss sich von "code" unterscheiden und lauffähig sein.\n` +
+                `- "code": Kurzer ${language}-Code zum Thema mit MINDESTENS 2 eingebauten Fehlern. Der Code ` +
+                `muss TATSÄCHLICH fehlerhaft sein (Syntax-, Logik- oder Ausgabefehler) – nicht nur ` +
+                `stilistisch. Jeder Fehler muss dazu führen, dass der Code NICHT das in "task" beschriebene ` +
+                `Ergebnis liefert (bzw. gar nicht läuft). Baue KEINE „Fehler" ein, die in Wahrheit korrekt ` +
+                `sind (z. B. gleichwertige Schreibweisen). Die Fehler sollen das Konzept „${topic}" betreffen. ` +
+                `Niedrige Level: 2 eher offensichtliche Fehler; hohe Level: mind. 2 Fehler, davon mind. einer ` +
+                `subtiler Logikfehler. Nutze für Zeilenumbrüche ECHTE Zeilenumbrüche (kein wörtliches \\n) und ` +
+                `KEINE Markdown-Backticks.\n` +
+                `- "solution": Derselbe Code, nur mit ALLEN behobenen Fehlern – ansonsten identisch. ` +
+                `"solution" muss lauffähig sein, das in "task" beschriebene Ergebnis liefern und sich an ` +
+                `mindestens 2 Stellen von "code" unterscheiden (ein Unterschied pro Fehler).\n` +
                 `- "difficulty": Der gewählte Schwierigkeitsgrad (Zahl von 1 bis 10).`,
         };
     },

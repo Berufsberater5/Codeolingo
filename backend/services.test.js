@@ -11,6 +11,9 @@ import {
     shuffle,
     filterSuggestedTopics,
     countGapMarkers,
+    countCodeDifferences,
+    isBareLiteral,
+    hasDeclarationNameBlank,
     buildGapSolution,
     buildGapBlocks,
 } from "./services.js";
@@ -91,6 +94,82 @@ describe("countGapMarkers", () => {
     it("ist 0 ohne Marker und bei Nicht-Strings", () => {
         expect(countGapMarkers("kein Marker hier")).toBe(0);
         expect(countGapMarkers(null)).toBe(0);
+    });
+});
+
+describe("countCodeDifferences", () => {
+    it("zählt geänderte Zeilen zwischen fehlerhaftem Code und Lösung", () => {
+        const code = "let a = 1;\nlet b = 3;\nreturn a - b;";
+        const solution = "let a = 1;\nlet b = 2;\nreturn a + b;";
+        expect(countCodeDifferences(code, solution)).toBe(2);
+    });
+
+    it("ist 0, wenn sich code und solution nicht unterscheiden (kein Fehler)", () => {
+        const same = "let a = 1;\nreturn a;";
+        expect(countCodeDifferences(same, same)).toBe(0);
+    });
+
+    it("ignoriert reine Whitespace- und Leerzeilen-Unterschiede", () => {
+        const code = "let a = 1;\n\n  return  a;";
+        const solution = "let a = 1;\nreturn a;";
+        expect(countCodeDifferences(code, solution)).toBe(0);
+    });
+
+    it("kommt mit Nicht-Strings klar", () => {
+        expect(countCodeDifferences(null, undefined)).toBe(0);
+    });
+});
+
+describe("isBareLiteral", () => {
+    it("erkennt reine Zahlen als nackten Literalwert", () => {
+        expect(isBareLiteral("5")).toBe(true);
+        expect(isBareLiteral("-3")).toBe(true);
+        expect(isBareLiteral("2.5")).toBe(true);
+    });
+
+    it("erkennt String-Literale als nackten Literalwert", () => {
+        expect(isBareLiteral('"text"')).toBe(true);
+        expect(isBareLiteral("'x'")).toBe(true);
+        expect(isBareLiteral("`y`")).toBe(true);
+    });
+
+    it("erkennt echte Codebausteine NICHT als Literal", () => {
+        expect(isBareLiteral("zahl1 + zahl2")).toBe(false);
+        expect(isBareLiteral("% 2 === 0")).toBe(false);
+        expect(isBareLiteral("+= 2")).toBe(false);
+        expect(isBareLiteral("let")).toBe(false);
+        expect(isBareLiteral("ergebnis")).toBe(false);
+    });
+
+    it("kommt mit leeren Werten und Nicht-Strings klar", () => {
+        expect(isBareLiteral("")).toBe(false);
+        expect(isBareLiteral("   ")).toBe(false);
+        expect(isBareLiteral(null)).toBe(false);
+    });
+});
+
+describe("hasDeclarationNameBlank", () => {
+    it("erkennt einen ausgeblendeten Namen direkt nach let/const/var", () => {
+        expect(hasDeclarationNameBlank("let [[1]] = 5;", ["zahl1"])).toBe(true);
+        expect(hasDeclarationNameBlank("const [[1]] = 10;", ["preis"])).toBe(true);
+    });
+
+    it("erkennt einen ausgeblendeten Funktionsnamen", () => {
+        expect(hasDeclarationNameBlank("function [[1]](a, b) {", ["add"])).toBe(true);
+    });
+
+    it("beanstandet Namen an einer Benutzungsstelle NICHT", () => {
+        expect(hasDeclarationNameBlank("let ergebnis = [[1]] + zahl2;", ["zahl1"])).toBe(false);
+    });
+
+    it("beanstandet Nicht-Namen (Ausdrücke, Operatoren) NICHT", () => {
+        expect(hasDeclarationNameBlank("let ergebnis = [[1]];", ["zahl1 + zahl2"])).toBe(false);
+        expect(hasDeclarationNameBlank("let x = 5 [[1]] 3;", ["+"])).toBe(false);
+    });
+
+    it("kommt mit Nicht-Strings/Nicht-Arrays klar", () => {
+        expect(hasDeclarationNameBlank(null, ["x"])).toBe(false);
+        expect(hasDeclarationNameBlank("let [[1]] = 5;", null)).toBe(false);
     });
 });
 

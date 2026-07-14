@@ -46,6 +46,59 @@ export function countGapMarkers(code) {
     return matches ? matches.length : 0;
 }
 
+// Zählt, wie viele Code-Zeilen sich zwischen fehlerhaftem Code und Lösung
+// unterscheiden – als grobe Näherung für die Anzahl eingebauter Fehler.
+// Vergleicht zeilenweise nach Whitespace-Normalisierung: Jede Zeile aus
+// `code`, die es (so) nicht in `solution` gibt, gilt als fehlerhafte Zeile.
+export function countCodeDifferences(code, solution) {
+    const toLines = (s) =>
+        String(s ?? "")
+            .split("\n")
+            .map((l) => l.replace(/\s+/g, " ").trim())
+            .filter((l) => l.length > 0);
+    const buggy = toLines(code);
+    const counts = new Map();
+    for (const line of toLines(solution)) counts.set(line, (counts.get(line) || 0) + 1);
+    let diff = 0;
+    for (const line of buggy) {
+        const c = counts.get(line) || 0;
+        if (c > 0) counts.set(line, c - 1);
+        else diff += 1;
+    }
+    return diff;
+}
+
+// Erkennt einen "nackten" Literalwert: eine reine Zahl (5, -3, 2.5) oder ein
+// String-Literal ("text", 'x', `y`). Solche Bausteine sind als Lücke unerwünscht
+// – die Lücke soll ein echter Codebaustein sein (Schlüsselwort, Name, Operator,
+// Ausdruck), nicht ein beliebig einsetzbarer Wert.
+export function isBareLiteral(value) {
+    const s = String(value ?? "").trim();
+    if (s === "") return false;
+    if (/^[+-]?\d+(\.\d+)?$/.test(s)) return true; // reine Zahl
+    if (/^(["'`]).*\1$/s.test(s)) return true; // String-Literal in Quotes
+    return false;
+}
+
+// Prüft, ob eine Lücke bloß den Namen in einer DEKLARATION ausblendet, also
+// direkt nach let/const/var/function steht (z. B. "let [[1]] = 5" mit answer
+// "zahl1"). Der Name ist dort nur ein beliebiges Etikett und testet das Konzept
+// nicht – solche Lücken sind unerwünscht. Ein Name an einer Benutzungsstelle
+// (z. B. "[[1]] + zahl2") wird NICHT beanstandet.
+export function hasDeclarationNameBlank(code, answers) {
+    if (typeof code !== "string" || !Array.isArray(answers)) return false;
+    const isIdentifier = (s) => /^[A-Za-z_$][\w$]*$/.test(String(s ?? "").trim());
+    const regex = /\[\[(\d+)\]\]/g;
+    let match;
+    while ((match = regex.exec(code)) !== null) {
+        const answer = answers[Number(match[1]) - 1];
+        if (!isIdentifier(answer)) continue;
+        // Steht direkt vor der Lücke ein Deklarations-Schlüsselwort?
+        if (/\b(let|const|var|function)\s+$/.test(code.slice(0, match.index))) return true;
+    }
+    return false;
+}
+
 // Baut die vollständige Lösung: ersetzt [[i]] durch answers[i-1]. Fehlt eine
 // Antwort, wird der Marker durch nichts ersetzt (Best-Effort, kein Absturz).
 export function buildGapSolution(code, answers) {
@@ -79,15 +132,21 @@ export function buildGapBlocks(answers, distractors, max = 6) {
 export async function generateGapTask({ topic, level, language = "JavaScript" }) {
     const { system, user } = prompts.generateGapTask({ topic, level, language });
 
-    // Bis zu 2 Versuche: die Zahl der Lücken muss zur Zahl der Antworten passen.
+    // Bis zu 3 Versuche. Akzeptiert wird nur, wenn (a) die Zahl der Lücken zur
+    // Zahl der Antworten passt, (b) KEINE Antwort ein nackter Literalwert ist und
+    // (c) keine Lücke bloß den Deklarationsnamen ausblendet. So bleibt die Lücke
+    // ein logiktragender Codebaustein statt einer beliebigen Zahl oder eines Etiketts.
     let result;
     let code;
     let answers;
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < 3; attempt++) {
         result = await askAI({ system, user, schemaName: "gap_task", schema: schemas.gapTask });
         code = normalizeCode(result.code);
         answers = Array.isArray(result.answers) ? result.answers.map((a) => String(a)) : [];
-        if (answers.length > 0 && countGapMarkers(code) === answers.length) break;
+        const countOk = answers.length > 0 && countGapMarkers(code) === answers.length;
+        const noBareLiteral = answers.every((a) => !isBareLiteral(a));
+        const noDeclName = !hasDeclarationNameBlank(code, answers);
+        if (countOk && noBareLiteral && noDeclName) break;
     }
 
     const distractors = Array.isArray(result.distractors)
@@ -104,18 +163,34 @@ export async function generateGapTask({ topic, level, language = "JavaScript" })
 }
 
 //  Fehlerfinden-Aufgabe generieren (Leveltyp "error")
+//  Es MÜSSEN echte Fehler drin sein: Bis zu 3 Versuche, bis sich code und
+//  solution an mindestens 2 Zeilen unterscheiden. Sonst gäbe es nichts (oder
+//  zu wenig) zu korrigieren. Das jeweils beste Ergebnis wird als Fallback
+//  behalten, damit die Aufgabe nie ganz ausfällt.
 export async function generateErrorTask({ topic, level, language = "JavaScript" }) {
     const { system, user } = prompts.generateErrorTask({ topic, level, language });
-    const result = await askAI({
-        system,
-        user,
-        schemaName: "error_task",
-        schema: schemas.errorTask,
-    });
-    // Sicherheitsnetz: echte Zeilenumbrüche im (fehlerhaften) Code + Lösung.
-    result.code = normalizeCode(result.code);
-    result.solution = normalizeCode(result.solution);
-    return result;
+
+    let best = null;
+    let bestDiff = -1;
+    for (let attempt = 0; attempt < 3; attempt++) {
+        const result = await askAI({
+            system,
+            user,
+            schemaName: "error_task",
+            schema: schemas.errorTask,
+        });
+        // Sicherheitsnetz: echte Zeilenumbrüche im (fehlerhaften) Code + Lösung.
+        result.code = normalizeCode(result.code);
+        result.solution = normalizeCode(result.solution);
+
+        const diff = countCodeDifferences(result.code, result.solution);
+        if (diff > bestDiff) {
+            best = result;
+            bestDiff = diff;
+        }
+        if (diff >= 2) break; // mindestens 2 Fehler vorhanden -> gut genug
+    }
+    return best;
 }
 
 //  Code des Nutzers bewerten (solution = optionale Referenzlösung)
