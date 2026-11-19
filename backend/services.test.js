@@ -1,7 +1,7 @@
 // @vitest-environment node
 //
-// Node-Umgebung erzwingen: services.js lädt transitiv den OpenAI-Client
-// (openai.js). In einer browserähnlichen Umgebung (happy-dom) würde dessen
+// Node-Umgebung erzwingen: services.js lädt transitiv den Gemini-Client
+// (gemini.js). In einer browserähnlichen Umgebung (happy-dom) würde dessen
 // Konstruktor meckern. Getestet werden nur die reinen Helfer – kein Netzaufruf.
 
 import { describe, it, expect } from "vitest";

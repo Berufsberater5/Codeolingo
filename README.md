@@ -1,13 +1,13 @@
 # Codeolingo
 
-Eine kleine Lern-App (React + Vite), die mit Hilfe der OpenAI-API
+Eine kleine Lern-App (React + Vite), die mit Hilfe der Google Gemini API
 Programmieraufgaben generiert und den eingereichten Code bewertet.
 
 ## Architektur
 
 - **Frontend** (`src/`): React-App, gebaut mit Vite.
 - **Backend** (`backend/`): kleines Express-Backend, das die KI-Aufrufe
-  übernimmt. Dadurch liegt der OpenAI-API-Key nur auf dem Server und ist
+  übernimmt. Dadurch liegt der Gemini-API-Key nur auf dem Server und ist
   **nicht** mehr im ausgelieferten Frontend sichtbar.
 
 Das Frontend spricht nur mit dem Backend (`/api/...`); im Dev-Modus leitet
@@ -22,12 +22,12 @@ der Vite-Proxy diese Anfragen automatisch an das Backend weiter.
    ```
 
 2. API-Key setzen: Lege im Projekt-Hauptordner eine Datei `.env` an und
-   trage deinen OpenAI-Key ein:
+   trage deinen Gemini-Key ein:
 
    ```bash
-   OPENAI_API_KEY=sk-dein-key-hier
+   GEMINI_API_KEY=dein-gemini-api-key-hier
    # optional:
-   OPENAI_MODEL=gpt-5-nano
+   GEMINI_MODEL=gemini-3.8-flash
    PORT=3001
    ```
 
@@ -86,8 +86,8 @@ Beteiligte Dateien:
 2. Auf [vercel.com](https://vercel.com) das Repo importieren. Vercel erkennt
    Vite automatisch (Build `npm run build`, Output `dist`) – nichts anpassen.
 3. **Environment Variable setzen** unter *Settings → Environment Variables*:
-   - `OPENAI_API_KEY` = dein Key (Pflicht)
-   - `OPENAI_MODEL` = z. B. `gpt-5-nano` (optional)
+   - `GEMINI_API_KEY` = dein Key (Pflicht)
+   - `GEMINI_MODEL` = z. B. `gemini-3.8-flash` (optional)
 4. **Deploy** klicken. Nach dem Build ist die App unter der Vercel-URL
    erreichbar; das Frontend spricht per `/api` automatisch dieselbe Domain an.
 
@@ -97,6 +97,8 @@ Beteiligte Dateien:
 ## Endpunkte des Backends
 
 - `POST /api/generate-task` – erzeugt eine neue Aufgabe
+- `POST /api/generate-gap-task` – Lückentext-Aufgabe
+- `POST /api/generate-error-task` – Fehlersuch-Aufgabe
 - `POST /api/evaluate-code` – bewertet den Code des Nutzers
 - `POST /api/hint` – gibt einen (progressiven) Tipp zur Aufgabe
 - `POST /api/explain-topic` – kurze Einführung zu einem Thema

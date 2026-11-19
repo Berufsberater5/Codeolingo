@@ -2,13 +2,13 @@
 //  KI-Services – die eigentliche Fachlogik
 // =============================================================
 // Jede Funktion kombiniert einen Prompt (prompts.js) mit einem Antwort-
-// Schema (schemas.js), ruft die KI auf (openai.js) und übernimmt kleine
+// Schema (schemas.js), ruft die KI auf (gemini.js) und übernimmt kleine
 // Nachbearbeitungen der Antwort.
 
 import { BASE_TOPICS } from "../src/data/exampleTasks.js";
 import { prompts } from "./prompts.js";
 import { schemas } from "./schemas.js";
-import { askAI } from "./openai.js";
+import { askAI } from "./gemini.js";
 
 //  Aufgabe generieren
 export function generateTask({ topic, level, language = "JavaScript" }) {

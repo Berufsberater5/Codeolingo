@@ -11,7 +11,7 @@
 //
 // Die eigentlichen KI-Aufrufe laufen NICHT mehr im Browser, sondern
 // im kleinen Backend (siehe backend/index.js). Dadurch bleibt der
-// OpenAI-API-Key auf dem Server und ist nicht im Frontend sichtbar.
+// Gemini-API-Key auf dem Server und ist nicht im Frontend sichtbar.
 
 // Basis-Adresse des Backends. Im Dev-Modus leitet der Vite-Proxy
 // "/api" an das Backend weiter (siehe vite.config.js). In Produktion

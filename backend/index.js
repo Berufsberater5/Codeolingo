@@ -9,12 +9,12 @@
 //
 // Auf Vercel wird DIESE Datei NICHT verwendet – dort liefert Vercel das
 // statische Frontend selbst aus und startet die API als Serverless Function
-// (siehe api/[...path].js). Der OpenAI-API-Key bleibt in beiden Fällen auf
+// (siehe api/[...path].js). Der Gemini-API-Key bleibt in beiden Fällen auf
 // dem Server (nicht im Browser).
 //
 // Aufbau des Backends:
 //   config.js    -> .env laden + Einstellungen (PORT, Model, Key)
-//   openai.js    -> OpenAI-Client + askAI()-Helfer
+//   gemini.js    -> Gemini-Client + askAI()-Helfer
 //   prompts.js   -> die Prompts (WAS die KI gefragt wird)
 //   schemas.js   -> Antwort-Struktur der KI (JSON-Schemas)
 //   services.js  -> Fachlogik (Prompt + Schema + KI-Aufruf)
